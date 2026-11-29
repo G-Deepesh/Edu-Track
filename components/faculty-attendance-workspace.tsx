@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BarChart3,
   CalendarDays,
@@ -85,18 +85,17 @@ export default function FacultyAttendanceWorkspace({
     })
   }, [filter, roster, search])
 
-  const handleCapture = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.currentTarget.files ?? []).filter((file) => file.type.startsWith('image/'))
+  const handleCapture = (files: File[]) => {
+    const imageFiles = files.filter((file) => file.type.startsWith('image/'))
     const availableSlots = Math.max(0, 5 - images.length)
-    const newImages = files.slice(0, availableSlots).map((file) => {
+    const newImages = imageFiles.slice(0, availableSlots).map((file) => {
       const url = URL.createObjectURL(file)
       imageUrls.current.push(url)
       return { id: `${file.name}-${file.lastModified}-${url}`, name: file.name, url }
     })
     setImages((current) => [...current, ...newImages])
-    if (files.length > availableSlots) setNotice('The prototype keeps up to five image previews in this session.')
+    if (imageFiles.length > availableSlots) setNotice('The prototype keeps up to five image previews in this session.')
     else setNotice(newImages.length ? `${newImages.length} image${newImages.length === 1 ? '' : 's'} added for local preview only.` : '')
-    event.currentTarget.value = ''
   }
 
   const removeImage = (image: CapturePreview) => {
@@ -285,11 +284,71 @@ function CaptureStep({
   classInfo: (typeof assignedClasses)[number]
   images: CapturePreview[]
   notice: string
-  onCapture: (event: ChangeEvent<HTMLInputElement>) => void
+  onCapture: (files: File[]) => void
   onRemove: (image: CapturePreview) => void
   onContinue: () => void
   onBack: () => void
 }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [cameraActive, setCameraActive] = useState(false)
+  const [cameraReady, setCameraReady] = useState(false)
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null)
+  const [cameraError, setCameraError] = useState('')
+  const [cameraBusy, setCameraBusy] = useState(false)
+
+  useEffect(() => {
+    if (!cameraStream || !videoRef.current) return
+    videoRef.current.srcObject = cameraStream
+    void videoRef.current.play().catch(() => {
+      setCameraError('The camera opened, but its preview could not start. Close it and try again.')
+    })
+    return () => {
+      cameraStream.getTracks().forEach((track) => track.stop())
+    }
+  }, [cameraStream])
+
+  const stopCamera = () => {
+    cameraStream?.getTracks().forEach((track) => track.stop())
+    setCameraStream(null)
+    setCameraActive(false)
+    setCameraReady(false)
+  }
+
+  const startCamera = async () => {
+    setCameraError('')
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Live camera access is unavailable in this browser. Use a secure HTTPS page or choose a photo below.')
+      return
+    }
+    setCameraBusy(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      setCameraStream(stream)
+      setCameraActive(true)
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : ''
+      setCameraError(name === 'NotAllowedError'
+        ? 'Camera permission was blocked. Allow camera access in your browser settings, then try again.'
+        : name === 'NotFoundError'
+          ? 'No camera was found on this device. Choose an image file instead.'
+          : 'The camera could not be opened. Check that another app is not using it, then try again.')
+    } finally {
+      setCameraBusy(false)
+    }
+  }
+
+  const takePhoto = () => {
+    const video = videoRef.current
+    if (!video || !cameraReady || !video.videoWidth || images.length >= 5) return
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height)
+    canvas.toBlob((blob) => {
+      if (blob) onCapture([new File([blob], `classroom-${Date.now()}.jpg`, { type: 'image/jpeg' })])
+    }, 'image/jpeg', 0.9)
+  }
+
   return <div className={styles.twoColumn}>
     <section className={styles.card} aria-labelledby="capture-title">
       <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>STEP 2 · {classInfo.subject.toUpperCase()}</p><h2 id="capture-title">Take classroom photos</h2><p>Open your device camera, take one or more photos, then continue to review the roster manually.</p></div><span className={styles.iconBubble}><Camera aria-hidden="true" /></span></div>
@@ -297,9 +356,14 @@ function CaptureStep({
         <span className={styles.captureIcon}><FileImage aria-hidden="true" /></span>
         <strong>{images.length ? `${images.length} image${images.length === 1 ? '' : 's'} selected` : 'No classroom images added'}</strong>
         <span>Take up to 5 photos · images stay on this device in this prototype</span>
-        <input id="classroom-image-capture" className={styles.visuallyHidden} type="file" accept="image/*" capture="environment" multiple onChange={onCapture} aria-describedby="capture-help" />
-        <label className={styles.secondaryButton} htmlFor="classroom-image-capture"><Camera aria-hidden="true" /> Open camera / take photo</label>
-        <small id="capture-help">Your browser opens its camera when supported. You can also select photos from your device.</small>
+        <div className={styles.cameraActions}>
+          {!cameraActive ? <button className={styles.secondaryButton} type="button" onClick={startCamera} disabled={cameraBusy || images.length >= 5}><Camera aria-hidden="true" />{cameraBusy ? 'Opening camera…' : 'Open live camera'}</button> : <><button className={styles.primaryButton} type="button" onClick={takePhoto} disabled={!cameraReady || images.length >= 5}><Camera aria-hidden="true" />Take photo</button><button className={styles.secondaryButton} type="button" onClick={stopCamera}>Close camera</button></>}
+          <label className={styles.secondaryButton} htmlFor="classroom-image-capture"><FileImage aria-hidden="true" /> Choose photos</label>
+        </div>
+        <input id="classroom-image-capture" className={styles.visuallyHidden} type="file" accept="image/*" multiple onChange={(event) => { onCapture(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = '' }} aria-describedby="capture-help" />
+        <small id="capture-help">Allow camera access when your browser asks. Photos are processed locally and are not uploaded.</small>
+        {cameraError && <p className={styles.cameraError} role="alert">{cameraError}</p>}
+        {cameraActive && <video ref={videoRef} className={styles.cameraVideo} autoPlay muted playsInline onLoadedMetadata={() => setCameraReady(true)} aria-label="Live classroom camera preview" />}
       </div>
       {images.length > 0 && <div className={styles.imageGrid} aria-label="Local image previews">{images.map((image) => <figure className={styles.imagePreview} key={image.id}><img src={image.url} alt={`Local-only preview of ${image.name}`} /><figcaption><span title={image.name}>{image.name}</span><button type="button" onClick={() => onRemove(image)} aria-label={`Remove ${image.name}`}><X aria-hidden="true" /></button></figcaption></figure>)}</div>}
       {notice && <p className={styles.liveNotice} role="status" aria-live="polite">{notice}</p>}
