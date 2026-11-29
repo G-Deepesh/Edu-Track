@@ -2402,3 +2402,12 @@ body {
 .hod-semester-dates-list li > span:nth-of-type(1) small { color: #87918e; font-size: 9px; }
 @media (max-width: 760px) { .hod-student-panel-heading { align-items: flex-start; flex-direction: column; } .hod-student-search { width: 100%; } .hod-semester-layout { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .hod-students-metrics { grid-template-columns: 1fr; } .hod-students-note { align-items: flex-start; flex-wrap: wrap; } .hod-students-note > span:last-child { flex-basis: 100%; margin-left: 15px; } .hod-student-panel { padding: 15px; } .hod-semester-dates-list li { gap: 8px; } }
+
+.hod-faculty { --hod-ink: #243b4a; --hod-muted: #77858a; --hod-line: rgba(36, 59, 74, .1); }
+.hod-faculty .hod-student-views { margin-top: 2px; }
+.hod-faculty .hod-student-panel-heading { border: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.hod-faculty .hod-student-table td:nth-child(4) { color: #708087; }
+.hod-faculty .hod-allocation-table select { max-width: 220px; }
+.hod-faculty .hod-student-table th:last-child,
+.hod-faculty .hod-student-table td:last-child { padding-right: 16px; }
+@media (max-width: 760px) { .hod-faculty .hod-student-table { min-width: 740px; } .hod-faculty .hod-allocation-table { min-width: 700px; } }
