@@ -43,6 +43,24 @@
 .subject-attendance-track { height:9px; overflow:hidden; border-radius:999px; background:rgba(96,76,43,.1); }
 .subject-attendance-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#73967c,#4c8872); }
 .class-roster-table td a { color:#805d22; text-decoration:underline; text-underline-offset:3px; }
+.shortage-alert-list { display:flex; flex-direction:column; }
+.shortage-alert-row { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:14px 4px; border-top:1px solid rgba(96,76,43,.1); }
+.shortage-alert-row > div, .shortage-alert-rate { display:flex; flex-direction:column; gap:5px; }
+.shortage-alert-row strong { color:#403722; font-size:13px; }
+.shortage-alert-row span { color:#887653; font-size:11px; }
+.shortage-alert-rate { align-items:flex-end; text-align:right; }
+.shortage-alert-rate strong { color:#923a43; font-size:16px; font-variant-numeric:tabular-nums; }
+.history-student-picker { width:min(100%,260px); margin:0; }
+.history-student-summary { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:20px 0; padding:18px; border:1px solid rgba(96,76,43,.1); border-radius:14px; background:rgba(255,255,255,.42); }
+.history-student-summary > div, .history-current-rate { display:flex; flex-direction:column; gap:5px; }
+.history-student-summary span, .history-student-summary small { color:#887653; font-size:11px; }
+.history-student-summary > div > strong { color:#403722; font-size:16px; }
+.history-current-rate { color:#923a43; font-size:22px; font-variant-numeric:tabular-nums; text-align:right; }
+.history-current-rate small { color:#887653; font-size:10px; font-weight:500; }
+.attendance-history-list { display:flex; flex-direction:column; gap:15px; }
+.attendance-history-row { display:grid; grid-template-columns:42px minmax(80px,1fr) 42px; align-items:center; gap:12px; color:#766443; font-size:11px; }
+.attendance-history-row strong { color:#403722; text-align:right; font-variant-numeric:tabular-nums; }
+.attendance-history-row .below-threshold-track { background:linear-gradient(90deg,#d6a04e,#a84950); }
 @media (max-width:760px) { .attendance-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px) { .class-details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .class-roster-table th,.class-roster-table td { padding:10px 9px; } }
 @media (max-width:480px) { .class-details-grid { grid-template-columns:1fr; } .class-roster-table { min-width:600px; } }
