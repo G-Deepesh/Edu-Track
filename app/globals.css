@@ -646,10 +646,8 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .text-style-options button { flex: 1; border: 1px solid rgba(255,255,255,.65); border-radius: 9px; padding: 7px 4px; background: rgba(255,255,255,.25); color: #7b8799; font-size: 10px; cursor: pointer; }
 .text-style-options button.selected { background: rgba(255,255,255,.78); color: #4d5de2; box-shadow: 0 4px 10px rgba(92,104,146,.1); }
 .brand-topbar { position: relative; display: flex; justify-content: center; align-items: center; min-height: 132px; padding: 10px 0 42px; }
-.brand-pill { position: relative; display: grid; place-items: center; width: min(80%, 780px); height: 70px; transform: translateY(-8px); border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(215,225,239,.5)); border: 1.5px solid #000; box-shadow: 0 14px 32px rgba(75,91,120,.16), inset 0 2px 5px rgba(255,255,255,.95), inset 0 -8px 16px rgba(139,155,181,.12); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
-.brand-pill img { display: block; width: 80%; height: 80%; object-fit: contain; object-position: center; }
-.brand-pill::before { content: ''; position: absolute; left: 9%; right: 9%; bottom: -10px; height: 1px; background: #000; box-shadow: 0 1px 4px rgba(0,0,0,.18); pointer-events: none; }
-.brand-pill::after { content: ''; position: absolute; inset: 8px 9%; border-radius: inherit; border: 1px solid rgba(255,255,255,.56); pointer-events: none; }
+.brand-pill { position: relative; display: grid; place-items: center; overflow: hidden; width: min(90%, 780px); height: 70px; transform: translateY(-8px); border: 1px solid #171717; border-radius: 12px; background: #000; box-shadow: 0 14px 32px rgba(75,91,120,.16); }
+.brand-pill img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 46%; }
 @media (max-width: 600px) { .brand-topbar { min-height: 82px; padding: 14px 0; }.brand-pill { width: 92%; height: 56px; } }
 .email-view.glass-panel { box-sizing: border-box; width: calc(100% - clamp(48px, 10vw, 112px)); margin-inline: auto; }
 .analytics-view { padding: 22px 20px; border-radius: 26px; min-width: 0; }

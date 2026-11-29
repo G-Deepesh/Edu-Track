@@ -390,7 +390,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
 
       <section className="content-area">
         <div className="brand-topbar" aria-label="EduTrack academic workspace">
-          <div className="brand-pill"><span>EduTrack</span></div>
+          <div className="brand-pill"><img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/EduTrack-xPQ3QCFzaQOuYRQJ3oZsGB8qPGvEdZ.jpeg" alt="EduTrack" /></div>
           {previewMode && <Link className="setup-cta" href="/hod-setup">Set up your department</Link>}
         </div>
         <div className="dashboard-content">
