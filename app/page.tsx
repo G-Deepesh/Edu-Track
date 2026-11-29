@@ -98,26 +98,28 @@ const initialAnalyticsTickets = [
   { id: '#QX-1044', message: 'Refund has not arrived yet', category: 'Refunds', department: 'Finance', priority: 'High', confidence: '92%', reasoning: 'Payment follow-up', status: 'Open', action: 'Escalate to finance' },
 ]
 type AnalyticsTicket = (typeof initialAnalyticsTickets)[number]
-type DashboardProfileId = 'donor' | 'hospital' | 'bloodBank'
+type DashboardProfileId = 'donor' | 'hospital' | 'bloodBank' | 'hod'
 type DashboardProfile = { name: string; occupation: string; textStyle: 'Modern' | 'Classic' | 'Friendly' }
 
 const dashboardProfileOptions = [
-  { id: 'donor', label: 'Donor Dashboard', icon: UserRound },
-  { id: 'hospital', label: 'Hospital Dashboard', icon: Hospital },
-  { id: 'bloodBank', label: 'Blood bank Dashboard', icon: Droplets },
+  { id: 'donor', label: 'Student dashboard', icon: UserRound },
+  { id: 'hospital', label: 'Faculty dashboard', icon: Hospital },
+  { id: 'bloodBank', label: 'Class teacher dashboard', icon: BookOpen },
+  { id: 'hod', label: 'HOD Dashboard', icon: ClipboardCheck },
 ] as const
 
 const initialDashboardProfiles: Record<DashboardProfileId, DashboardProfile> = {
-  donor: { name: 'Alex Morgan', occupation: 'Blood donor', textStyle: 'Modern' },
-  hospital: { name: 'Avery Patel', occupation: 'Hospital team', textStyle: 'Modern' },
-  bloodBank: { name: 'Jordan Davis', occupation: 'Blood Operations Lead', textStyle: 'Modern' },
+  donor: { name: 'Alex Morgan', occupation: 'Student', textStyle: 'Modern' },
+  hospital: { name: 'Avery Patel', occupation: 'Faculty member', textStyle: 'Modern' },
+  bloodBank: { name: 'Jordan Davis', occupation: 'Class teacher', textStyle: 'Modern' },
+  hod: { name: 'Taylor Morgan', occupation: 'Head of Department', textStyle: 'Modern' },
 }
 
 type DashboardFeature = { label: string; icon: typeof Inbox; badge?: string; description: string; cards: { label: string; value: string; note: string }[]; children?: DashboardFeature[] }
 
 const dashboardSections = {
   donor: {
-    title: 'Donor services',
+    title: 'Student workspace',
     items: [
       { label: 'Donor Profile', icon: UserRound, description: 'Manage your donor details and preferred donation center.', cards: [{ label: 'Donor status', value: 'Active', note: 'Profile ready for review' }, { label: 'Preferred center', value: 'Choose a center', note: 'Set your go-to donation location' }, { label: 'Contact details', value: 'Your information', note: 'Keep your details current' }] },
       { label: 'Donation history', icon: History, description: 'Review your past donations and milestones.', cards: [{ label: 'Total donations', value: '4', note: 'Sample lifetime total' }, { label: 'Completed donations', value: '4', note: 'Sample confirmed donations' }, { label: 'Upcoming donation appointments', value: '1', note: 'Next appointment Dec 4, 2026' }] },
@@ -127,7 +129,7 @@ const dashboardSections = {
     ],
   },
   hospital: {
-    title: 'Hospital workspace',
+    title: 'Faculty workspace',
     items: [
       { label: 'Blood request', icon: ClipboardList, description: 'Create and track blood requests for your hospital teams.', cards: [{ label: 'Open requests', value: '12', note: 'Across active departments' }, { label: 'Urgent', value: '3', note: 'Review priority and timing' }, { label: 'Awaiting fulfillment', value: '5', note: 'Track with your blood bank' }] },
       { label: 'Patient matching', icon: Users, description: 'Coordinate compatibility review with your transfusion service.', cards: [{ label: 'Cases in review', value: '8', note: 'Illustrative workflow count' }, { label: 'Ready for review', value: '3', note: 'Confirm through clinical protocols' }, { label: 'Care teams', value: '4', note: 'Departments with active requests' }] },
@@ -137,13 +139,21 @@ const dashboardSections = {
     ],
   },
   bloodBank: {
-    title: 'Blood Bank Dashboard',
+    title: 'Class teacher workspace',
     items: [
       { label: 'Blood Inventory Management', icon: Droplets, description: 'Manage total stock, unit receipts, reservations, quarantine, and transaction history.', cards: [{ label: 'Total inventory', value: '1,284', note: 'Illustrative sample units' }, { label: 'Below reserve', value: '2 groups', note: 'O− and AB− need attention' }, { label: 'Recent transactions', value: '4', note: 'Sample audit history' }] },
       { label: 'Demand forecast', icon: BarChart3, badge: '3', description: 'Forecast need by blood group and component, analyze demand history, and review prediction reports.', cards: [{ label: '7-day outlook', value: '1,107 units', note: 'Illustrative forecast' }, { label: 'Peak demand', value: 'Friday', note: 'Projected 173 units' }, { label: 'Prediction reports', value: '3 available', note: 'Illustrative sample summaries' }] },
       { label: 'Expiry Management', icon: Clock3, badge: '5', description: 'Track unit-level expiry dates, review alerts, and record expired-stock disposal.', cards: [{ label: 'Expiry records', value: '8 active', note: 'Illustrative unit lots' }, { label: 'Expiring soon', value: '28 units', note: 'Within the next 7 days' }, { label: 'Expired units', value: '3', note: 'Awaiting disposal review' }] },
       { label: 'Blood Request Management', icon: CalendarDays, description: 'Manage incoming blood requests from review through allocation, dispatch, and fulfilment.', cards: [{ label: 'Open requests', value: '36', note: '8 marked urgent' }, { label: 'Pending review', value: '11', note: 'Requests awaiting a decision' }, { label: 'Completed today', value: '19', note: 'Illustrative activity' }] },
       { label: 'Alerts & Analytics', icon: BellRing, badge: '2', description: 'Monitor low stock, forecast shortages, and coordinate replenishment across blood banks.', cards: [{ label: 'Low-stock alerts', value: '2 groups', note: 'O− and AB− below reserve' }, { label: 'Forecast shortages', value: '3 groups', note: 'Next 7-day outlook' }, { label: 'Transfer options', value: '2 available', note: 'Illustrative network matches' }] },
+    ],
+  },
+  hod: {
+    title: 'Department leadership',
+    items: [
+      { label: 'Academic overview', icon: LayoutDashboard, description: 'Review department-wide academic performance and key priorities.', cards: [{ label: 'Active courses', value: '18', note: 'Across the department' }, { label: 'Faculty members', value: '24', note: 'Teaching and support staff' }, { label: 'Student attendance', value: '92%', note: 'Illustrative term average' }] },
+      { label: 'Faculty coordination', icon: Users, description: 'Coordinate teaching teams, workloads, and upcoming department activities.', cards: [{ label: 'Teaching teams', value: '6', note: 'Organized by subject area' }, { label: 'Reviews due', value: '4', note: 'This month' }, { label: 'Meetings scheduled', value: '3', note: 'Upcoming department meetings' }] },
+      { label: 'Department reports', icon: BarChart3, description: 'Review academic progress, attendance, and departmental reports.', cards: [{ label: 'Reports ready', value: '8', note: 'Available for review' }, { label: 'Needs attention', value: '2', note: 'Follow up with faculty' }, { label: 'Last updated', value: 'Today', note: 'Illustrative sample data' }] },
     ],
   },
 } satisfies Record<DashboardProfileId, { title: string; items: DashboardFeature[] }>
@@ -168,6 +178,7 @@ export default function Page() {
     donor: { label: 'Open notifications', target: 'Notifications' },
     hospital: { label: 'Open blood requests', target: 'Blood request' },
     bloodBank: { label: 'Open alerts and analytics', target: 'Alerts & Analytics' },
+    hod: { label: 'Open department reports', target: 'Department reports' },
   }[selectedProfile]
   const [analyticsTickets, setAnalyticsTickets] = useState<AnalyticsTicket[]>(initialAnalyticsTickets)
   const [demoMode, setDemoMode] = useState(false)
@@ -323,7 +334,7 @@ export default function Page() {
 }
 
 function RelatedWorkflowPanel({ profile, destinations, onNavigate }: { profile: DashboardProfileId; destinations: DashboardDestination[]; onNavigate: (destination: DashboardDestination) => void }) {
-  const profileLabels: Record<DashboardProfileId, string> = { donor: 'Donor', hospital: 'Hospital', bloodBank: 'Blood bank' }
+  const profileLabels: Record<DashboardProfileId, string> = { donor: 'Student', hospital: 'Faculty', bloodBank: 'Class teacher', hod: 'HOD' }
 
   return (
     <nav className="related-workflows" aria-label="Related workflows">
