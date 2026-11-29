@@ -252,7 +252,7 @@ function BloodBankOverview({ name, onNavigate, copyTone }: { name: string; onNav
           <div className="class-donut-center"><strong>88%</strong><span>present today</span></div>
         </div>
         <div className="class-attendance-key"><span><i className="is-present" />Present <strong>28</strong></span><span><i className="is-absent" />Absent <strong>4</strong></span></div>
-        <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Records')}>Review attendance records <ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Monitoring')}>Review attendance records <ArrowRight aria-hidden="true" /></button>
       </section>
       <section className="dash-overview-card class-shortage-card" aria-labelledby="class-shortage-title">
         <div className="dash-section-title"><div><p className="dash-card-eyebrow">NEEDS FOLLOW-UP</p><h2 id="class-shortage-title">Attendance shortage</h2><p>5 students are below the 85% attendance target.</p></div><span className="class-shortage-pill">5 to review</span></div>
@@ -263,6 +263,9 @@ function BloodBankOverview({ name, onNavigate, copyTone }: { name: string; onNav
         <div className="dash-section-title"><div><p className="dash-card-eyebrow">CLASSROOM TOOLS</p><h2 id="class-quick-actions-title">Keep the class moving</h2><p>Pick up where you left off.</p></div><GraduationCap aria-hidden="true" /></div>
         <div className="class-quick-action-links">
           <button type="button" className="dash-text-action" onClick={() => onNavigate('My Class')}>Open class roster <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Monitoring')}>Take attendance <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Shortage')}>Review shortage cases <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Reports')}>Open class reports <ArrowRight aria-hidden="true" /></button>
           <button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Add an academic note <ArrowRight aria-hidden="true" /></button>
           <button type="button" className="dash-text-action" onClick={() => onNavigate('Timetable')}>Check class timetable <ArrowRight aria-hidden="true" /></button>
           <button type="button" className="dash-text-action" onClick={() => onNavigate('Notifications')}>Review class updates <ArrowRight aria-hidden="true" /></button>
