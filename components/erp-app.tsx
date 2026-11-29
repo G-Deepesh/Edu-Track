@@ -770,6 +770,9 @@ function DashboardFeatureView({ profileId, profileTitle, profileName, feature, s
   const FeatureIcon = feature.icon
   const title = subfeature?.label ?? feature.label
   const description = subfeature?.description ?? feature.description
+  const [selectedGuidance, setSelectedGuidance] = useState(feature.guidance?.[0]?.label ?? '')
+  const [reviewedGuidance, setReviewedGuidance] = useState<string[]>([])
+  const activeGuidance = feature.guidance?.find((item) => item.label === selectedGuidance)
 
   return (
     <section className="pulse-overview dashboard-feature-view" aria-labelledby="dashboard-feature-title">
@@ -793,13 +796,20 @@ function DashboardFeatureView({ profileId, profileTitle, profileName, feature, s
       </section>}
       <section className="pulse-panel" aria-labelledby="feature-guidance-title">
         <div className="pulse-section-heading"><div><p className="pulse-kicker">{subfeature ? feature.label.toUpperCase() : 'WORKSPACE GUIDE'}</p><h2 id="feature-guidance-title">{subfeature ? title : 'Next steps'}</h2><p>{subfeature ? description : 'Use this section to review the latest information and coordinate with your organization.'}</p></div></div>
-        {feature.guidance?.length ? <div className="pulse-metric-grid" aria-label={`${feature.label} included features`}>
-          {feature.guidance.map((item) => <article className="pulse-metric-card" key={item.label}>
-            <div className="pulse-metric-top"><span>{feature.label}</span><span className="pulse-metric-icon red"><FeatureIcon aria-hidden="true" /></span></div>
-            <strong className="pulse-metric-value">{item.label}</strong>
-            <div className="pulse-metric-foot"><span>{item.description}</span></div>
-          </article>)}
-        </div> : <div className="pulse-match-callout"><FeatureIcon aria-hidden="true" /><span><strong>{title}</strong><small>{subfeature ? 'This prototype navigation is a preview; records and actions are not connected to live institutional systems.' : 'Information shown here is a prototype and is not connected to live institutional records.'}</small></span></div>}
+        {feature.guidance?.length ? <>
+          <div className="pulse-metric-grid" aria-label={`${feature.label} included features`}>
+            {feature.guidance.map((item) => profileId === 'hospital' ? <button className="pulse-metric-card" type="button" key={item.label} aria-pressed={selectedGuidance === item.label} onClick={() => setSelectedGuidance(item.label)}>
+              <span className="pulse-metric-top"><span>{feature.label}</span><span className="pulse-metric-icon red"><FeatureIcon aria-hidden="true" /></span></span>
+              <strong className="pulse-metric-value">{item.label}</strong>
+              <span className="pulse-metric-foot"><span>{item.description}</span></span>
+            </button> : <article className="pulse-metric-card" key={item.label}>
+              <div className="pulse-metric-top"><span>{feature.label}</span><span className="pulse-metric-icon red"><FeatureIcon aria-hidden="true" /></span></div>
+              <strong className="pulse-metric-value">{item.label}</strong>
+              <div className="pulse-metric-foot"><span>{item.description}</span></div>
+            </article>)}
+          </div>
+          {profileId === 'hospital' && activeGuidance && <div className="pulse-match-callout" aria-live="polite"><FeatureIcon aria-hidden="true" /><span><strong>{activeGuidance.label}</strong><small>{activeGuidance.description} Sample dashboard actions are local to this session; attendance marking is available from the Attendance section when signed in.</small></span><button type="button" className="text-button" aria-pressed={reviewedGuidance.includes(activeGuidance.label)} onClick={() => setReviewedGuidance((current) => current.includes(activeGuidance.label) ? current.filter((label) => label !== activeGuidance.label) : [...current, activeGuidance.label])}>{reviewedGuidance.includes(activeGuidance.label) ? 'Reviewed' : 'Mark reviewed'}</button></div>}
+        </> : <div className="pulse-match-callout"><FeatureIcon aria-hidden="true" /><span><strong>{title}</strong><small>{subfeature ? 'This prototype navigation is a preview; records and actions are not connected to live institutional systems.' : 'Information shown here is a prototype and is not connected to live institutional records.'}</small></span></div>}
       </section>
     </section>
   )
