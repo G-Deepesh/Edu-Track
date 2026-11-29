@@ -5,6 +5,7 @@ import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
 import StudentDashboardView from '@/components/student-dashboard-view'
 import FacultyAttendanceWorkspace from '@/components/faculty-attendance-workspace'
+import HodStudentManagement from '@/components/hod-student-management'
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, Cell, Legend as RechartsLegend, Line, LineChart as RechartsLineChart, Pie, PieChart as RechartsPieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   BarChart3,
@@ -658,6 +659,7 @@ function ClassTeacherShortage({ feature, profileTitle, profileName, subfeature }
 
 function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void }) {
   if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
+  if (profileId === 'hod' && feature.label === 'Student Management') return <HodStudentManagement />
   if (profileId === 'bloodBank' && feature.label === 'Timetable') return <ClassTeacherTimetable feature={feature} profileTitle={profileTitle} profileName={profileName} />
   if (profileId === 'bloodBank' && feature.children?.length) {
     const selectedView = subfeature ?? feature.children[0]

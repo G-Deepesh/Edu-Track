@@ -2344,3 +2344,61 @@ body {
 @media (max-width: 900px) { .student-profile-layout { grid-template-columns: 1fr; } .student-profile-summary { align-items: flex-start; text-align: left; } .student-summary-detail { max-width: 240px; } }
 @media (max-width: 760px) { .student-summary-grid { grid-template-columns: 1fr; } .student-content-grid, .student-attendance-charts { grid-template-columns: 1fr; } .student-daily-chart-panel { grid-column: auto; } .student-view-heading { flex-direction: column; } }
 @media (max-width: 560px) { .student-form-grid { grid-template-columns: 1fr; } .student-week-head, .student-week-row { grid-template-columns: 78px minmax(0, 1fr); gap: 8px; } .student-class-status { display: none; } .student-time { width: 62px; font-size: 9px; } .student-subject-list > div { grid-template-columns: 88px minmax(0, 1fr) 36px; gap: 8px; } .student-panel { padding: 15px; } }
+
+.hod-students { --hod-ink: #243b4a; --hod-muted: #77858a; --hod-line: rgba(36, 59, 74, .1); }
+.hod-students-note { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid rgba(89, 123, 102, .14); border-radius: 12px; background: rgba(89, 123, 102, .055); color: #567b68; font-size: 10px; font-weight: 750; }
+.hod-students-note > span:last-child { color: #7d8985; font-size: 9px; font-weight: 450; }
+.hod-students-note-dot { width: 7px; height: 7px; border-radius: 50%; background: #72957b; }
+.hod-students-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hod-students-metric { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 16px 18px; border: 1px solid rgba(255,255,255,.8); border-radius: 17px; background: rgba(255,255,255,.7); box-shadow: 0 10px 26px rgba(56,63,58,.045); }
+.hod-students-metric > span { display: flex; align-items: center; gap: 8px; color: #73817f; font-size: 10px; font-weight: 700; }
+.hod-students-metric > span svg { width: 15px; height: 15px; color: #64836d; }
+.hod-students-metric > strong { color: var(--hod-ink); font-size: 24px; letter-spacing: -.04em; }
+.hod-students-metric > small { color: #87918e; font-size: 9px; }
+.hod-student-views { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 11px; border-bottom: 1px solid var(--hod-line); }
+.hod-student-views button { min-height: 36px; padding: 0 13px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #718087; font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; }
+.hod-student-views button:hover { background: rgba(84,143,127,.08); }
+.hod-student-views button.active { border-color: rgba(52,139,119,.2); background: #e7f4ef; color: #247562; }
+.hod-student-views button:focus-visible, .hod-student-search input:focus-visible, .hod-allocation-table select:focus-visible { outline: 2px solid #328c76; outline-offset: 2px; }
+.hod-student-panel { padding: 19px; }
+.hod-student-panel-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.hod-students-eyebrow { margin: 0 0 5px; color: #71877f; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.hod-student-panel-heading h2, .hod-semester-card h2 { margin: 0; color: var(--hod-ink); font-size: 17px; letter-spacing: -.025em; }
+.hod-student-panel-heading p:not(.hod-students-eyebrow) { margin: 6px 0 0; color: #7d898c; font-size: 10px; }
+.hod-student-search { display: flex; align-items: center; gap: 8px; width: min(100%, 280px); min-height: 38px; padding: 0 11px; border: 1px solid rgba(36,59,74,.12); border-radius: 11px; background: rgba(255,255,255,.72); color: #899592; }
+.hod-student-search svg { flex: 0 0 14px; width: 14px; height: 14px; }
+.hod-student-search input { width: 100%; min-width: 0; border: 0; outline: none; background: transparent; color: var(--hod-ink); font: inherit; font-size: 10px; }
+.hod-student-search input::placeholder { color: #9aa39f; }
+.hod-student-table-wrap { overflow-x: auto; }
+.hod-student-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.hod-student-table th { padding: 10px 11px; border-bottom: 1px solid var(--hod-line); color: #84908e; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.hod-student-table td { padding: 12px 11px; border-bottom: 1px solid rgba(36,59,74,.07); color: #63737a; font-size: 10px; }
+.hod-student-table tbody tr:last-child td { border-bottom: 0; }
+.hod-student-table td:first-child strong { display: block; color: var(--hod-ink); font-size: 10px; }
+.hod-student-table td small { display: block; margin-top: 4px; color: #87918e; font-size: 9px; }
+.hod-student-status, .hod-date-pill { display: inline-flex; padding: 5px 8px; border-radius: 999px; font-size: 8px; font-weight: 750; }
+.hod-student-status.enrolled, .hod-date-pill.complete { background: rgba(86,139,112,.12); color: #4d8067; }
+.hod-student-status.review, .hod-date-pill.current { background: rgba(214,160,78,.15); color: #9b722f; }
+.hod-date-pill.upcoming { background: rgba(94,128,151,.12); color: #56758a; }
+.hod-student-table-foot { margin: 12px 0 0; color: #899390; font-size: 9px; }
+.hod-student-empty { padding: 20px 10px; color: #77858a; font-size: 10px; text-align: center; }
+.hod-allocation-count { display: inline-flex; align-items: center; gap: 6px; color: #597b65; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.hod-allocation-count svg { width: 14px; height: 14px; }
+.hod-allocation-table select { min-height: 34px; padding: 0 28px 0 10px; border: 1px solid rgba(36,59,74,.12); border-radius: 9px; background: rgba(255,255,255,.72); color: var(--hod-ink); font: inherit; font-size: 9px; }
+.hod-semester-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 13px; }
+.hod-semester-card { min-width: 0; padding: 20px; }
+.hod-semester-dates { margin: 8px 0 0; color: #77858a; font-size: 10px; }
+.hod-semester-progress { margin-top: 25px; }
+.hod-semester-progress > div:first-child { display: flex; justify-content: space-between; gap: 12px; color: #7a8786; font-size: 9px; }
+.hod-semester-progress > div:first-child strong { color: #567b68; }
+.hod-semester-track { overflow: hidden; height: 8px; margin: 10px 0; border-radius: 999px; background: #ecece5; }
+.hod-semester-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #73967c, #a3b79a); }
+.hod-semester-progress > small { color: #87918e; font-size: 9px; }
+.hod-semester-dates-list { display: flex; flex-direction: column; margin: 14px 0 0; padding: 0; list-style: none; }
+.hod-semester-dates-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--hod-line); }
+.hod-semester-dates-list time { flex: 0 0 43px; color: #567b68; font-size: 9px; font-weight: 800; }
+.hod-semester-dates-list li > span:nth-of-type(1) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.hod-semester-dates-list li > span:nth-of-type(1) strong { color: var(--hod-ink); font-size: 10px; }
+.hod-semester-dates-list li > span:nth-of-type(1) small { color: #87918e; font-size: 9px; }
+@media (max-width: 760px) { .hod-student-panel-heading { align-items: flex-start; flex-direction: column; } .hod-student-search { width: 100%; } .hod-semester-layout { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .hod-students-metrics { grid-template-columns: 1fr; } .hod-students-note { align-items: flex-start; flex-wrap: wrap; } .hod-students-note > span:last-child { flex-basis: 100%; margin-left: 15px; } .hod-student-panel { padding: 15px; } .hod-semester-dates-list li { gap: 8px; } }
