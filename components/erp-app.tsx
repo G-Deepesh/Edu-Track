@@ -206,7 +206,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
   const [active, setActive] = useState('Overview')
   const [activeSubfeatureLabel, setActiveSubfeatureLabel] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(previewMode ? 'donor' : roleProfile)
+  const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(roleProfile)
   const [profileNameOverrides, setProfileNameOverrides] = useState<Partial<Record<DashboardProfileId, string>>>({})
   const [profileOccupationOverrides, setProfileOccupationOverrides] = useState<Partial<Record<DashboardProfileId, string>>>({})
   const [copyTone, setCopyTone] = useState<'friendly' | 'modern' | 'professional'>('friendly')
@@ -725,17 +725,24 @@ function ClassTeacherShortage({ feature, profileTitle, profileName, subfeature }
 function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange, useLiveData }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void; useLiveData: boolean }) {
   if (useLiveData && profileId === 'donor' && feature.label === 'My Attendance') return <StudentAttendanceRecords />
   if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Manual Data Entry') return <HodManualDataEntry />
+  if (profileId === 'hod' && feature.label === 'Manual Data Entry') {
+    if (useLiveData) return <HodManualDataEntry />
+    return <section className="pulse-overview dashboard-feature-view" aria-labelledby="hod-entry-preview-title">
+      <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />DEPARTMENT ADMINISTRATION</p><h1 id="hod-entry-preview-title">Manual data entry</h1><p className="pulse-intro">Manage department profiles, classes, subject allocations, attendance, and staff time.</p></div></header>
+      <div className="pulse-demo-note" role="note"><span className="pulse-demo-badge">Sign-in required</span> Live record changes are available to authenticated HOD accounts assigned to a department.</div>
+      <section className="pulse-panel" aria-labelledby="hod-entry-signin-title"><div className="pulse-section-heading"><div><p className="pulse-kicker">LIVE DEPARTMENT RECORDS</p><h2 id="hod-entry-signin-title">Sign in to manage records</h2><p>After signing in as an HOD, use the secure forms to link existing accounts, add classes and subjects, assign faculty, enroll students, and record attendance.</p></div></div><a className="pulse-primary-link" href="/sign-in">Sign in to continue</a></section>
+    </section>
+  }
   if (useLiveData && profileId === 'bloodBank' && feature.label === 'Attendance Monitoring') return <FacultyManualAttendance activeSection="Attendance" onNavigate={() => undefined} showTabs={false} />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Student Management') return <HodStudentManagement />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Faculty Management') return <HodFacultyManagement />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Class Management') return <HodClassManagement />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Timetable') return <HodTimetableManagement />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Attendance Monitoring') return <HodAttendanceMonitoring />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Shortage Management') return <HodShortageManagement />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Reports') return <HodReports />
-  if (useLiveData && profileId === 'hod' && feature.label === 'Academic Notes') return <HodAcademicNotes />
-  if (useLiveData && profileId === 'hod' && feature.label === 'User Management & Settings') return <HodUserManagement />
+  if (profileId === 'hod' && feature.label === 'Student Management') return <HodStudentManagement />
+  if (profileId === 'hod' && feature.label === 'Faculty Management') return <HodFacultyManagement />
+  if (profileId === 'hod' && feature.label === 'Class Management') return <HodClassManagement />
+  if (profileId === 'hod' && feature.label === 'Timetable') return <HodTimetableManagement />
+  if (profileId === 'hod' && feature.label === 'Attendance Monitoring') return <HodAttendanceMonitoring />
+  if (profileId === 'hod' && feature.label === 'Shortage Management') return <HodShortageManagement />
+  if (profileId === 'hod' && feature.label === 'Reports') return <HodReports />
+  if (profileId === 'hod' && feature.label === 'Academic Notes') return <HodAcademicNotes />
+  if (profileId === 'hod' && feature.label === 'User Management & Settings') return <HodUserManagement />
   if (profileId === 'bloodBank' && feature.label === 'Timetable') return <ClassTeacherTimetable feature={feature} profileTitle={profileTitle} profileName={profileName} />
   if (profileId === 'bloodBank' && feature.children?.length) {
     const selectedView = subfeature ?? feature.children[0]

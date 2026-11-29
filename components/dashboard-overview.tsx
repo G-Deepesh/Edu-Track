@@ -365,9 +365,14 @@ function HodOverview({ name, onNavigate, copyTone }: { name: string; onNavigate:
     <section className="dash-overview-card hod-quick-access" aria-labelledby="hod-quick-access-title">
       <div><p className="dash-card-eyebrow">QUICK ACCESS</p><h2 id="hod-quick-access-title">Department tools</h2><p>Pick up common oversight tasks right from your dashboard.</p></div>
       <div className="hod-quick-links">
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Student Management')}><UsersRound aria-hidden="true" /><span><strong>Student records</strong><small>Roster & class placement</small></span><ArrowRight aria-hidden="true" /></button>
         <button type="button" className="hod-quick-link" onClick={() => onNavigate('Faculty Management')}><UsersRound aria-hidden="true" /><span><strong>Faculty management</strong><small>Staff, roles & assignments</small></span><ArrowRight aria-hidden="true" /></button>
         <button type="button" className="hod-quick-link" onClick={() => onNavigate('Class Management')}><BookOpen aria-hidden="true" /><span><strong>Class management</strong><small>Programs & class sections</small></span><ArrowRight aria-hidden="true" /></button>
-        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Reports')}><ClipboardCheck aria-hidden="true" /><span><strong>Reports & insights</strong><small>Review department summaries</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Timetable')}><CalendarDays aria-hidden="true" /><span><strong>Department timetable</strong><small>Review classes & teaching load</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Attendance Monitoring')}><ClipboardCheck aria-hidden="true" /><span><strong>Attendance monitoring</strong><small>Review attendance trends</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Shortage Management')}><AlertTriangle aria-hidden="true" /><span><strong>Shortage management</strong><small>Prioritize student follow-up</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Reports')}><BarChart3 aria-hidden="true" /><span><strong>Reports & insights</strong><small>Review department summaries</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Manual Data Entry')}><Activity aria-hidden="true" /><span><strong>Manual data entry</strong><small>Add & update department records</small></span><ArrowRight aria-hidden="true" /></button>
       </div>
     </section>
   </section>
