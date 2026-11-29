@@ -201,7 +201,7 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .dashboard-profile-option > svg { width: 14px; height: 14px; color: #765838; }
 
 .dash-overview { width: 100%; max-width: none; margin: 0 auto; padding: 12px 0 40px; color: #302b27; }
-.pulse-shell .content-area { padding-inline: 20px; }
+.pulse-shell .content-area { padding-inline: 0; }
 .hospital-overview .dash-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hospital-overview .dash-alerts-card .dash-feature-grid { grid-template-columns: 1fr; gap: 2px; }
 .hospital-overview .dash-alerts-card .dash-text-action { justify-content: space-between; width: 100%; min-height: 22px; }
