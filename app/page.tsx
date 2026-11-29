@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
-import DonorProfileView from '@/components/donor-profile-view'
+import StudentDashboardView from '@/components/student-dashboard-view'
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, Cell, Legend as RechartsLegend, Line, LineChart as RechartsLineChart, Pie, PieChart as RechartsPieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   BarChart3,
@@ -459,7 +459,7 @@ function AnalyticsView({ title, tickets }: { title: string; tickets: AnalyticsTi
 }
 
 function DashboardFeatureView({ profileId, profileTitle, profileName, feature, onDonorNameChange }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; onDonorNameChange: (name: string) => void }) {
-  if (profileId === 'donor' && feature.label === 'My Profile') return <DonorProfileView initialName={profileName} onNameChange={onDonorNameChange} />
+  if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
   const FeatureIcon = feature.icon
   return (
     <section className="pulse-overview" aria-labelledby="dashboard-feature-title">

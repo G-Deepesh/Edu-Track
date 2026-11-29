@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import DashboardOverviewCharts from '@/components/dashboard-overview-charts'
 import {
-  Activity, ArrowRight, BookOpen, CalendarDays, Check, Clock3, Droplets,
-  Heart, Hospital, MapPin, ShieldCheck, UsersRound,
+  Activity, ArrowRight, Bell, BookOpen, CalendarDays, Clock3,
+  GraduationCap, Heart, Hospital, UsersRound,
 } from 'lucide-react'
 
 type Profile = 'donor' | 'hospital' | 'bloodBank' | 'hod'
@@ -25,18 +24,16 @@ function Metric({ label, value, detail, icon: Icon, tone = '' }: { label: string
 }
 
 function DonorOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
-  const [appointment, setAppointment] = useState(false)
-  const [impactOpen, setImpactOpen] = useState(false)
   return <section className="dash-overview donor-overview" aria-label="Student dashboard overview">
-    <OverviewHeader eyebrow="YOUR STUDENT DASHBOARD" title={`Good morning, ${name.split(' ')[0]}`} detail="A small act can make an extraordinary difference. Here’s your donor journey at a glance." icon={Heart} />
-    <div className="dash-sample-note">Illustrative dashboard data <span>•</span> Eligibility and donation timing are confirmed by your donation center.</div>
-    <div className="dash-metric-grid"><Metric label="Donations made" value="4" detail="You’ve helped up to 12 people" icon={Droplets} tone="red"/><Metric label="Next eligible date" value="Dec 04" detail="Confirm with your center" icon={CalendarDays}/><Metric label="Donor status" value="Active" detail="Profile ready for your next visit" icon={ShieldCheck} tone="green"/></div>
+    <OverviewHeader eyebrow="YOUR STUDENT DASHBOARD" title={`Welcome, ${name.split(' ')[0]}`} detail="A clear view of your classes, attendance, and academic progress." icon={BookOpen} />
+    <div className="dash-sample-note">Illustrative student data <span>•</span> Confirm attendance and academic records with your institution.</div>
+    <div className="dash-metric-grid"><Metric label="Overall attendance" value="92%" detail="46 of 50 classes attended" icon={CalendarDays} tone="green"/><Metric label="Classes today" value="4" detail="Next class at 10:30 AM" icon={BookOpen}/><Metric label="Needs attention" value="1 course" detail="Physics attendance at 88%" icon={Activity} tone="red"/></div>
     <DashboardOverviewCharts profile="donor" />
-    <div className="dash-feature-grid donor-feature-grid">
-      <section className="dash-overview-card donor-appointment"><div className="dash-card-topline"><span className="dash-card-icon"><CalendarDays /></span><span className="dash-status-pill">UP NEXT</span></div><p className="dash-card-eyebrow">YOUR NEXT VISIT</p><h2>{appointment ? 'Appointment request sent' : 'Make your next donation count'}</h2><p>{appointment ? 'Your preferred center will confirm a time. Check with staff before donating.' : 'Your next donation window is coming up. Choose a nearby center to plan a visit.'}</p><div className="dash-appointment-location"><MapPin /><span><strong>City Center Blood Drive</strong><small>2.1 miles away · Sat, Dec 05</small></span><ArrowRight /></div><button className="dash-action-button" type="button" onClick={() => setAppointment((value) => !value)}>{appointment ? <><Check /> Request sent</> : <>Plan a visit <ArrowRight /></>}</button></section>
-      <section className="dash-overview-card donor-impact"><div className="dash-section-title"><div><p className="dash-card-eyebrow">YOUR IMPACT</p><h2>Every donation matters</h2></div><Heart /></div><div className="dash-impact-stat"><strong>12</strong><span>potential lives touched</span></div><div className="dash-impact-track" role="progressbar" aria-label="Progress toward five donations" aria-valuemin={0} aria-valuemax={5} aria-valuenow={4}><span /></div><div className="dash-impact-footer"><span>4 of 5 donations</span><button type="button" onClick={() => setImpactOpen((open) => !open)} aria-expanded={impactOpen}>{impactOpen ? 'Hide details' : 'View your journey'} <ArrowRight /></button></div>{impactOpen && <p className="dash-expanded-note">Your next milestone is one donation away. Donation counts and impact are illustrative; ask your center for your verified history.</p>}</section>
+    <div className="dash-feature-grid">
+      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">TODAY’S TIMETABLE</p><h2>Classes on your schedule</h2><p>Keep your upcoming sessions in view.</p></div><CalendarDays /></div><p>Mathematics · 10:30 AM · Room 204<br/>Physics lab · 1:00 PM · Science Lab 2</p><button className="dash-text-action" type="button" onClick={() => onNavigate('Timetable')}>View weekly timetable <ArrowRight /></button></section>
+      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ACADEMIC UPDATES</p><h2>Stay on track</h2><p>Review important class and attendance updates.</p></div><Bell /></div><p>One attendance alert · Two new faculty notes<br/>Latest update: Biology lab checklist</p><button className="dash-text-action" type="button" onClick={() => onNavigate('Shortage Alerts & Notifications')}>Review notifications <ArrowRight /></button></section>
     </div>
-    <section className="dash-overview-card dash-donor-reminder"><span className="dash-reminder-icon"><Clock3 /></span><div><strong>Quick reminder</strong><p>Eat well, stay hydrated, and follow your donation center’s preparation guidance before your visit.</p></div><button type="button" onClick={() => onNavigate('Eligibility Status')}>Check eligibility <ArrowRight /></button></section>
+    <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">QUICK ACCESS</p><h2>Your learning workspace</h2><p>Open your reports, personal profile, notes, or daily attendance.</p></div><GraduationCap /></div><div className="dash-feature-grid"><button className="dash-text-action" type="button" onClick={() => onNavigate('My Profile')}>Update my profile <ArrowRight /></button><button className="dash-text-action" type="button" onClick={() => onNavigate('Attendance Reports')}>View attendance reports <ArrowRight /></button><button className="dash-text-action" type="button" onClick={() => onNavigate('Academic Notes')}>Open academic notes <ArrowRight /></button><button className="dash-text-action" type="button" onClick={() => onNavigate('My Attendance')}>Explore my attendance <ArrowRight /></button></div></section>
   </section>
 }
 
