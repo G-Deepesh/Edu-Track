@@ -1,6 +1,7 @@
 'use client'
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import { FileDown } from 'lucide-react'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 import styles from './hod-reports.module.css'
 
@@ -31,6 +32,38 @@ const chartConfig = {
 } satisfies ChartConfig
 
 export default function HodReports() {
+  function downloadDepartmentReport() {
+    const rows: (string | number)[][] = [
+      ['Department performance report'],
+      ['Generated', new Date().toLocaleString()],
+      [],
+      ['Department summary'],
+      ['Metric', 'Value', 'Notes'],
+      ['Active students', 1248, 'Across 4 programs'],
+      ['Average attendance', '92%', 'Up 4 points year over year'],
+      ['Pass rate', '89%', 'Across completed courses'],
+      ['Faculty reporting', '96%', 'Reports submitted this term'],
+      [],
+      ['Class comparison'],
+      ['Class', 'Students', 'Attendance', 'Pass rate', 'Status'],
+      ...classReports.map((row) => [row.className, row.students, `${row.attendance}%`, `${row.passRate}%`, row.status]),
+      [],
+      ['Semester outcomes'],
+      ['Semester', 'Academic year', 'Enrollment', 'Pass rate', 'Average GPA'],
+      ...semesterReports.map((row) => [row.semester, row.academicYear, row.enrollment, `${row.passRate}%`, row.averageGpa]),
+    ]
+    const csv = rows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join(String.fromCharCode(13, 10))
+    const file = new Blob([String.fromCharCode(0xfeff), csv], { type: 'text/csv;charset=utf-8' })
+    const downloadUrl = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = downloadUrl
+    link.download = `department-report-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
+  }
+
   return (
     <section className={`pulse-overview dashboard-feature-view attendance-dashboard-view ${styles.reports}`} aria-labelledby="hod-reports-title">
       <header className="pulse-overview-heading">
@@ -47,7 +80,7 @@ export default function HodReports() {
       <section className={`pulse-panel ${styles.panel}`} aria-labelledby="department-report-title">
         <div className="pulse-section-heading">
           <div><p className="pulse-kicker">DEPARTMENT OVERVIEW</p><h2 id="department-report-title">Department report</h2><p>Term performance summary across the department.</p></div>
-          <span className="attendance-date">Current academic year</span>
+          <div className={styles.reportActions}><span className="attendance-date">Current academic year</span><button type="button" className={styles.downloadButton} onClick={downloadDepartmentReport}><FileDown aria-hidden="true" />Download report</button></div>
         </div>
         <div className={styles.departmentMetrics}>
           <article><span>Active students</span><strong>1,248</strong><small>Across 4 programs</small></article>

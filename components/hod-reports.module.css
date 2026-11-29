@@ -49,6 +49,45 @@
   }
 }
 
+.reportActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.downloadButton {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid rgba(36, 121, 104, .2);
+  border-radius: 10px;
+  background: rgba(50, 139, 119, .08);
+  color: #247968;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.downloadButton:hover {
+  background: rgba(50, 139, 119, .14);
+}
+
+.downloadButton:focus-visible {
+  outline: 3px solid rgba(50, 139, 119, .24);
+  outline-offset: 2px;
+}
+
+.downloadButton svg {
+  width: 15px;
+  height: 15px;
+}
+
 @media (max-width: 520px) {
   .departmentMetrics {
     grid-template-columns: 1fr;
@@ -56,5 +95,10 @@
 
   .chart {
     min-height: 200px;
+  }
+
+  .reportActions {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
