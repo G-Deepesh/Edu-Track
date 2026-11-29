@@ -4,15 +4,6 @@ import { useMemo, useState, type FormEvent } from 'react'
 import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
 import DonorProfileView from '@/components/donor-profile-view'
-import DonationHistoryView from '@/components/donation-history-view'
-import EligibilityStatusView from '@/components/eligibility-status-view'
-import NearbyRequestsView from '@/components/nearby-requests-view'
-import NotificationsView from '@/components/notifications-view'
-import HospitalBloodRequestView from '@/components/hospital-blood-request-view'
-import HospitalDeliveryTrackingView from '@/components/hospital-delivery-tracking-view'
-import HospitalPatientMatchingView from '@/components/hospital-patient-matching-view'
-import DonorBloodBankSearchView from '@/components/donor-blood-bank-search-view'
-import HospitalInventoryAvailabilityView from '@/components/hospital-inventory-availability-view'
 import BloodInventoryManagementView from '@/components/blood-inventory-management-view'
 import BloodExpiryManagementView from '@/components/blood-expiry-management-view'
 import BloodDemandForecastView from '@/components/blood-demand-forecast-view'
@@ -58,21 +49,25 @@ const bloodRequestDashboardLabels = ['Blood Request Management']
 type DashboardDestination = { profile: DashboardProfileId; label: string }
 
 const relatedDashboardDestinations: Record<string, DashboardDestination[]> = {
-  'donor:Donor Profile': [{ profile: 'donor', label: 'Donation history' }, { profile: 'donor', label: 'Eligibility Status' }],
-  'donor:Donation history': [{ profile: 'donor', label: 'Donor Profile' }, { profile: 'donor', label: 'Eligibility Status' }, { profile: 'donor', label: 'Notifications' }],
-  'donor:Eligibility Status': [{ profile: 'donor', label: 'Donor Profile' }, { profile: 'donor', label: 'Donation history' }, { profile: 'donor', label: 'Nearby Blood Requests & Availability' }],
-  'donor:Nearby Blood Requests & Availability': [{ profile: 'donor', label: 'Notifications' }, { profile: 'hospital', label: 'Inventory availability' }, { profile: 'hospital', label: 'Donor & Blood bank search' }],
-  'donor:Notifications': [{ profile: 'donor', label: 'Nearby Blood Requests & Availability' }, { profile: 'donor', label: 'Donation history' }],
-  'hospital:Blood request': [{ profile: 'hospital', label: 'Delivery Request tracking' }, { profile: 'hospital', label: 'Inventory availability' }, { profile: 'hospital', label: 'Patient matching' }, { profile: 'bloodBank', label: 'Blood Request Management' }],
-  'hospital:Patient matching': [{ profile: 'hospital', label: 'Blood request' }, { profile: 'hospital', label: 'Donor & Blood bank search' }, { profile: 'donor', label: 'Nearby Blood Requests & Availability' }, { profile: 'bloodBank', label: 'Blood Request Management' }],
-  'hospital:Inventory availability': [{ profile: 'hospital', label: 'Blood request' }, { profile: 'hospital', label: 'Delivery Request tracking' }, { profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }],
-  'hospital:Delivery Request tracking': [{ profile: 'hospital', label: 'Blood request' }, { profile: 'hospital', label: 'Inventory availability' }, { profile: 'bloodBank', label: 'Blood Request Management' }],
-  'hospital:Donor & Blood bank search': [{ profile: 'hospital', label: 'Patient matching' }, { profile: 'hospital', label: 'Inventory availability' }, { profile: 'donor', label: 'Nearby Blood Requests & Availability' }],
-  'bloodBank:Blood Inventory Management': [{ profile: 'bloodBank', label: 'Expiry Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }, { profile: 'bloodBank', label: 'Blood Request Management' }, { profile: 'hospital', label: 'Inventory availability' }],
+  'donor:My Profile': [{ profile: 'donor', label: 'Timetable' }, { profile: 'donor', label: 'My Attendance' }],
+  'donor:Timetable': [{ profile: 'donor', label: 'My Profile' }, { profile: 'donor', label: 'Attendance Reports' }, { profile: 'donor', label: 'Academic Notes' }],
+  'donor:Attendance Reports': [{ profile: 'donor', label: 'My Profile' }, { profile: 'donor', label: 'My Attendance' }, { profile: 'donor', label: 'Shortage Alerts & Notifications' }],
+  'donor:Shortage Alerts & Notifications': [{ profile: 'donor', label: 'Academic Notes' }, { profile: 'hospital', label: 'Attendance Records' }, { profile: 'hospital', label: 'Reports' }],
+  'donor:Academic Notes': [{ profile: 'donor', label: 'Shortage Alerts & Notifications' }, { profile: 'donor', label: 'Timetable' }],
+  'donor:My Attendance': [{ profile: 'donor', label: 'Attendance Reports' }, { profile: 'donor', label: 'Timetable' }],
+  'hospital:My Classes': [{ profile: 'hospital', label: 'Attendance' }, { profile: 'hospital', label: 'Timetable' }, { profile: 'hospital', label: 'Reports' }],
+  'hospital:Attendance': [{ profile: 'hospital', label: 'My Classes' }, { profile: 'hospital', label: 'Attendance Records' }, { profile: 'hospital', label: 'Notifications' }],
+  'hospital:Attendance Records': [{ profile: 'hospital', label: 'Attendance' }, { profile: 'hospital', label: 'Reports' }, { profile: 'hospital', label: 'My Classes' }],
+  'hospital:Timetable': [{ profile: 'hospital', label: 'My Classes' }, { profile: 'hospital', label: 'Notifications' }, { profile: 'hospital', label: 'Academic Notes' }],
+  'hospital:Reports': [{ profile: 'hospital', label: 'Attendance Records' }, { profile: 'hospital', label: 'My Classes' }, { profile: 'hospital', label: 'Academic Notes' }],
+  'hospital:Academic Notes': [{ profile: 'hospital', label: 'My Classes' }, { profile: 'hospital', label: 'Timetable' }, { profile: 'hospital', label: 'Notifications' }],
+  'hospital:Notifications': [{ profile: 'hospital', label: 'Attendance' }, { profile: 'hospital', label: 'Academic Notes' }, { profile: 'hospital', label: 'Timetable' }],
+  'hospital:My Profile': [{ profile: 'hospital', label: 'My Classes' }, { profile: 'hospital', label: 'Notifications' }],
+  'bloodBank:Blood Inventory Management': [{ profile: 'bloodBank', label: 'Expiry Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }, { profile: 'bloodBank', label: 'Blood Request Management' }, { profile: 'hospital', label: 'Attendance Records' }],
   'bloodBank:Demand forecast': [{ profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }, { profile: 'bloodBank', label: 'Blood Request Management' }],
   'bloodBank:Expiry Management': [{ profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }],
-  'bloodBank:Blood Request Management': [{ profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }, { profile: 'bloodBank', label: 'Demand forecast' }, { profile: 'hospital', label: 'Blood request' }, { profile: 'hospital', label: 'Delivery Request tracking' }],
-  'bloodBank:Alerts & Analytics': [{ profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Demand forecast' }, { profile: 'bloodBank', label: 'Blood Request Management' }, { profile: 'hospital', label: 'Inventory availability' }],
+  'bloodBank:Blood Request Management': [{ profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Alerts & Analytics' }, { profile: 'bloodBank', label: 'Demand forecast' }, { profile: 'hospital', label: 'My Classes' }, { profile: 'hospital', label: 'Timetable' }],
+  'bloodBank:Alerts & Analytics': [{ profile: 'bloodBank', label: 'Blood Inventory Management' }, { profile: 'bloodBank', label: 'Demand forecast' }, { profile: 'bloodBank', label: 'Blood Request Management' }, { profile: 'hospital', label: 'Attendance Records' }],
 }
 
 const mainItems = [
@@ -121,21 +116,25 @@ const dashboardSections = {
   donor: {
     title: 'Student workspace',
     items: [
-      { label: 'Donor Profile', icon: UserRound, description: 'Manage your donor details and preferred donation center.', cards: [{ label: 'Donor status', value: 'Active', note: 'Profile ready for review' }, { label: 'Preferred center', value: 'Choose a center', note: 'Set your go-to donation location' }, { label: 'Contact details', value: 'Your information', note: 'Keep your details current' }] },
-      { label: 'Donation history', icon: History, description: 'Review your past donations and milestones.', cards: [{ label: 'Total donations', value: '4', note: 'Sample lifetime total' }, { label: 'Completed donations', value: '4', note: 'Sample confirmed donations' }, { label: 'Upcoming donation appointments', value: '1', note: 'Next appointment Dec 4, 2026' }] },
-      { label: 'Eligibility Status', icon: ShieldCheck, description: 'Check your latest screening status and when to contact your donation center.', cards: [{ label: 'Screening status', value: 'Check with your center', note: 'Eligibility is confirmed by staff' }, { label: 'Next step', value: 'Complete screening', note: 'Follow local clinical guidance' }, { label: 'Status updated', value: 'At your next visit', note: 'This dashboard is informational' }] },
-      { label: 'Nearby Blood Requests & Availability', icon: MapPin, description: 'Explore sample blood requests and availability near your selected area.', cards: [{ label: 'Nearby requests', value: '3 open', note: 'Illustrative request data' }, { label: 'Closest center', value: '2.1 mi', note: 'Set a location to personalize' }, { label: 'Urgent group', value: 'O−', note: 'Contact a center before acting' }] },
-      { label: 'Notifications', icon: BellRing, description: 'Stay up to date with donation reminders and request alerts.', cards: [{ label: 'Donation reminders', value: 'On', note: 'Manage your reminder preferences' }, { label: 'Nearby requests', value: 'On', note: 'Alerts for local needs' }, { label: 'Unread updates', value: '2', note: 'Review recent activity' }] },
+      { label: 'My Profile', icon: UserRound, description: 'Manage your personal details, contact information, and academic profile.', cards: [{ label: 'Student status', value: 'Active', note: 'Profile ready for review' }, { label: 'Program', value: 'Your program', note: 'Keep your academic details current' }, { label: 'Contact details', value: 'Your information', note: 'Keep your details current' }] },
+      { label: 'Timetable', icon: CalendarDays, description: 'View your weekly class schedule and upcoming sessions.', cards: [{ label: 'Today’s classes', value: '4', note: 'Sample schedule' }, { label: 'Next class', value: 'Mathematics', note: '10:30 AM · Room 204' }, { label: 'Upcoming session', value: 'Physics lab', note: 'Tomorrow · 1:00 PM' }] },
+      { label: 'Attendance Reports', icon: BarChart3, description: 'Review attendance summaries and course-wise attendance trends.', cards: [{ label: 'Overall attendance', value: '92%', note: 'Illustrative term average' }, { label: 'Classes attended', value: '46 of 50', note: 'Sample attendance data' }, { label: 'Below threshold', value: '1 course', note: 'Check with your instructor' }] },
+      { label: 'Shortage Alerts & Notifications', icon: BellRing, description: 'Get notified about attendance thresholds, timetable changes, and important campus updates.', cards: [{ label: 'Attendance alerts', value: 'On', note: 'Alerts for attendance changes' }, { label: 'Schedule updates', value: 'On', note: 'Changes to your classes' }, { label: 'Unread updates', value: '2', note: 'Review recent activity' }] },
+      { label: 'Academic Notes', icon: BookOpen, description: 'Keep track of course notes, reminders, and academic updates.', cards: [{ label: 'Course notes', value: '8', note: 'Across your enrolled courses' }, { label: 'Upcoming deadlines', value: '3', note: 'Review this week’s tasks' }, { label: 'Recent update', value: 'Biology', note: 'New class note posted' }] },
+      { label: 'My Attendance', icon: ClipboardCheck, description: 'Check your recent attendance by course and record a personal attendance check-in.', cards: [{ label: 'Today’s status', value: 'Present', note: 'Sample attendance record' }, { label: 'This week', value: '5 of 5', note: 'Classes attended' }, { label: 'Last updated', value: 'Today', note: 'Confirm records with your instructor' }] },
     ],
   },
   hospital: {
     title: 'Faculty workspace',
     items: [
-      { label: 'Blood request', icon: ClipboardList, description: 'Create and track blood requests for your hospital teams.', cards: [{ label: 'Open requests', value: '12', note: 'Across active departments' }, { label: 'Urgent', value: '3', note: 'Review priority and timing' }, { label: 'Awaiting fulfillment', value: '5', note: 'Track with your blood bank' }] },
-      { label: 'Patient matching', icon: Users, description: 'Coordinate compatibility review with your transfusion service.', cards: [{ label: 'Cases in review', value: '8', note: 'Illustrative workflow count' }, { label: 'Ready for review', value: '3', note: 'Confirm through clinical protocols' }, { label: 'Care teams', value: '4', note: 'Departments with active requests' }] },
-      { label: 'Inventory availability', icon: Droplets, description: 'View reported inventory and reserve levels across connected centers.', cards: [{ label: 'Available units', value: '1,284', note: 'Sample network data' }, { label: 'Low-stock groups', value: '2', note: 'O− and AB− need attention' }, { label: 'Reporting centers', value: '28', note: 'Latest network snapshot' }] },
-      { label: 'Delivery Request tracking', icon: Truck, description: 'Track each blood request through approval, allocation, dispatch, receipt, and completion.', cards: [] },
-      { label: 'Donor & Blood bank search', icon: Search, description: 'Find nearby donors and blood banks to coordinate availability.', cards: [{ label: 'Nearby blood banks', value: '6', note: 'Illustrative search results' }, { label: 'Potential donor matches', value: '18', note: 'Confirm eligibility through your protocols' }, { label: 'Search radius', value: '25 mi', note: 'Adjust location filters to refine results' }] },
+      { label: 'My Classes', icon: BookOpen, description: 'Review your teaching assignments, enrolled sections, and upcoming classes.', cards: [{ label: 'Active classes', value: '4', note: 'Across your teaching schedule' }, { label: 'Students', value: '128', note: 'Across assigned sections' }, { label: 'Next class', value: 'Mathematics', note: 'Today · 10:30 AM · Room 204' }] },
+      { label: 'Attendance', icon: ClipboardCheck, description: 'Record and review attendance for your classes.', cards: [{ label: 'Classes today', value: '4', note: 'Attendance sessions scheduled' }, { label: 'Marked today', value: '3 of 4', note: 'One class still needs attendance' }, { label: 'Pending review', value: '1', note: 'Review the latest submission' }] },
+      { label: 'Attendance Records', icon: CalendarDays, description: 'Review attendance records by class, date, and student.', cards: [{ label: 'Records this week', value: '18', note: 'Across active classes' }, { label: 'Average attendance', value: '92%', note: 'Illustrative weekly average' }, { label: 'Needs follow-up', value: '6 students', note: 'Review recent absences' }] },
+      { label: 'Timetable', icon: Clock3, description: 'View your teaching schedule and upcoming academic sessions.', cards: [{ label: 'Today’s sessions', value: '4', note: 'Sample teaching schedule' }, { label: 'Next session', value: 'Mathematics', note: '10:30 AM · Room 204' }, { label: 'Free period', value: '12:00 PM', note: 'Room 204 · Today' }] },
+      { label: 'Reports', icon: BarChart3, description: 'Explore class performance, attendance summaries, and academic reports.', cards: [{ label: 'Reports ready', value: '8', note: 'Available for review' }, { label: 'Attendance summary', value: '92%', note: 'Illustrative term average' }, { label: 'Last updated', value: 'Today', note: 'Sample academic data' }] },
+      { label: 'Academic Notes', icon: BookOpen, description: 'Create and review notes about courses, lessons, and academic follow-ups.', cards: [{ label: 'Course notes', value: '12', note: 'Across your classes' }, { label: 'Follow-ups', value: '3', note: 'Items to revisit this week' }, { label: 'Latest note', value: 'Mathematics', note: 'Updated today' }] },
+      { label: 'Notifications', icon: Bell, description: 'Stay informed about class updates, attendance, and academic reminders.', cards: [{ label: 'Unread updates', value: '3', note: 'Review your latest notifications' }, { label: 'Class changes', value: '1', note: 'A schedule update is available' }, { label: 'Reminders', value: 'On', note: 'Academic reminders enabled' }] },
+      { label: 'My Profile', icon: UserRound, description: 'Manage your faculty profile and contact information.', cards: [{ label: 'Faculty status', value: 'Active', note: 'Profile ready for review' }, { label: 'Department', value: 'Your department', note: 'Keep your details current' }, { label: 'Contact details', value: 'Your information', note: 'Used for academic updates' }] },
     ],
   },
   bloodBank: {
@@ -175,8 +174,8 @@ export default function Page() {
     setSidebarOpen(false)
   }
   const quickAlert = {
-    donor: { label: 'Open notifications', target: 'Notifications' },
-    hospital: { label: 'Open blood requests', target: 'Blood request' },
+    donor: { label: 'Open academic notes', target: 'Academic Notes' },
+    hospital: { label: 'Open my classes', target: 'My Classes' },
     bloodBank: { label: 'Open alerts and analytics', target: 'Alerts & Analytics' },
     hod: { label: 'Open department reports', target: 'Department reports' },
   }[selectedProfile]
@@ -448,19 +447,10 @@ function AnalyticsView({ title, tickets }: { title: string; tickets: AnalyticsTi
 }
 
 function DashboardFeatureView({ profileId, profileTitle, profileName, feature, onDonorNameChange }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; onDonorNameChange: (name: string) => void }) {
-  if (profileId === 'hospital' && feature.label === 'Blood request') return <HospitalBloodRequestView hospitalName={profileName} />
-  if (profileId === 'hospital' && feature.label === 'Inventory availability') return <HospitalInventoryAvailabilityView hospitalName={profileName} />
   if (profileId === 'bloodBank' && feature.label === 'Blood Inventory Management') return <BloodInventoryManagementView profileName={profileName} />
   if (profileId === 'bloodBank' && feature.label === 'Demand forecast') return <BloodDemandForecastView profileName={profileName} />
   if (profileId === 'bloodBank' && feature.label === 'Expiry Management') return <BloodExpiryManagementView profileName={profileName} />
-  if (profileId === 'hospital' && feature.label === 'Delivery Request tracking') return <HospitalDeliveryTrackingView hospitalName={profileName} />
-  if (profileId === 'hospital' && feature.label === 'Patient matching') return <HospitalPatientMatchingView hospitalName={profileName} />
-  if (profileId === 'hospital' && feature.label === 'Donor & Blood bank search') return <DonorBloodBankSearchView profileName={profileName} />
-  if (profileId === 'donor' && feature.label === 'Donor Profile') return <DonorProfileView initialName={profileName} onNameChange={onDonorNameChange} />
-  if (profileId === 'donor' && feature.label === 'Donation history') return <DonationHistoryView profileName={profileName} />
-  if (profileId === 'donor' && feature.label === 'Eligibility Status') return <EligibilityStatusView profileName={profileName} />
-  if (profileId === 'donor' && feature.label === 'Nearby Blood Requests & Availability') return <NearbyRequestsView profileName={profileName} />
-  if (profileId === 'donor' && feature.label === 'Notifications') return <NotificationsView profileName={profileName} />
+  if (profileId === 'donor' && feature.label === 'My Profile') return <DonorProfileView initialName={profileName} onNameChange={onDonorNameChange} />
   const FeatureIcon = feature.icon
   return (
     <section className="pulse-overview" aria-labelledby="dashboard-feature-title">

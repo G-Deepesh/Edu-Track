@@ -5,7 +5,7 @@ import useSWR from 'swr'
 import { getHospitalDeliveryRequests } from '@/app/actions/hospital-delivery-tracking'
 import DashboardOverviewCharts from '@/components/dashboard-overview-charts'
 import {
-  Activity, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, Droplets,
+  Activity, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, Clock3, Droplets,
   Heart, Hospital, MapPin, PackageCheck, Plus, ShieldCheck, Truck, UsersRound,
 } from 'lucide-react'
 
@@ -52,27 +52,15 @@ function useLiveRequests() {
 }
 
 function HospitalOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
-  const [filter, setFilter] = useState<'All requests' | 'Needs attention'>('All requests')
-  const { open, urgent, inTransit } = useLiveRequests()
-  const requests = (filter === 'All requests' ? open : urgent).map((request) => ({
-    id: `HR-${request.id.slice(0, 8).toUpperCase()}`,
-    patient: request.bloodComponent,
-    group: request.bloodGroup,
-    units: `${request.requiredUnits} ${request.requiredUnits === 1 ? 'unit' : 'units'}`,
-    urgency: request.priority === 'Emergency' ? 'Critical' : request.priority === 'Urgent' ? 'Urgent' : 'Routine',
-    eta: request.deliveryStatus,
-  }))
   return <section className="dash-overview hospital-overview" aria-label="Faculty dashboard overview">
     <OverviewHeader eyebrow="FACULTY OVERVIEW" title="Teaching starts with readiness" detail={`${name} · Your classes and academic coordination, all in one place.`} icon={Hospital}/>
-    <div className="dash-sample-note">Requests and deliveries are live <span>•</span> Available units and charts are sample data. Confirm availability with your transfusion service.</div>
-    <div className="dash-metric-grid"><Metric label="Open requests" value={String(open.length)} detail="Live from Blood Request tracking" icon={Activity}/><Metric label="Needs attention" value={String(urgent.length)} detail="Emergency or urgent requests" icon={Clock3} tone="red"/><Metric label="Available units" value="1,284" detail="Sample · across 28 reporting centers" icon={Droplets} tone="green"/></div>
-    <DashboardOverviewCharts profile="hospital" />
-    <section className="dash-overview-card dash-requests-card"><div className="dash-section-title request-title"><div><p className="dash-card-eyebrow">CARE COORDINATION</p><h2>Active blood requests</h2><p>Prioritize requests and follow each delivery through to receipt.</p></div><button className="dash-action-button compact" type="button" onClick={() => onNavigate('Blood request')}><Plus /> New request</button></div>
-      <div className="dash-filter-tabs" role="group" aria-label="Filter blood requests">{(['All requests', 'Needs attention'] as const).map((item) => <button key={item} type="button" className={filter === item ? 'selected' : ''} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}</div>
-      <div className="dash-request-list">{requests.map((request) => <article className="dash-request-row" key={request.id}><span className={`dash-urgency-dot ${request.urgency.toLowerCase()}`} aria-hidden="true"/><div className="dash-request-patient"><strong>{request.patient}</strong><small>{request.id} · {request.urgency} priority</small></div><span className="dash-blood-type">{request.group}<small>{request.units}</small></span><span className="dash-request-status"><i />{request.eta}</span><button className="dash-row-action" type="button" onClick={() => onNavigate('Delivery Request tracking')}>Track <ArrowRight /></button></article>)}</div>
-      {requests.length === 0 && <p className="dash-empty-state" role="status">{open.length === 0 ? 'No open requests yet. Create a new request to get started.' : 'No requests match this filter. Try viewing all requests.'}</p>}
-    </section>
-    <div className="dash-hospital-footer"><span><Truck /> {inTransit.length} {inTransit.length === 1 ? 'delivery' : 'deliveries'} in transit</span><button type="button" onClick={() => onNavigate('Delivery Request tracking')}>Track deliveries <ArrowRight /></button><span><UsersRound /> 8 cases in review (sample)</span><button type="button" onClick={() => onNavigate('Patient matching')}>Review matches <ArrowRight /></button></div>
+    <div className="dash-sample-note">Academic overview <span>•</span> Figures shown here are illustrative sample data.</div>
+    <div className="dash-metric-grid"><Metric label="Active classes" value="4" detail="Across your teaching schedule" icon={BookOpen}/><Metric label="Attendance today" value="92%" detail="Illustrative daily average" icon={CalendarDays} tone="green"/><Metric label="Items to review" value="3" detail="Academic follow-ups" icon={Activity} tone="red"/></div>
+    <div className="dash-feature-grid">
+      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">TEACHING SCHEDULE</p><h2>My Classes</h2><p>Review your assigned classes and upcoming sessions.</p></div><BookOpen /></div><p>Mathematics · Today at 10:30 AM<br/>Physics · Today at 1:00 PM</p><button type="button" className="dash-text-action" onClick={() => onNavigate('My Classes')}>View my classes <ArrowRight /></button></section>
+      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE</p><h2>Attendance Records</h2><p>Review class attendance and identify follow-ups.</p></div><CalendarDays /></div><p>92% average attendance<br/>6 students may need follow-up</p><button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Records')}>View attendance records <ArrowRight /></button></section>
+    </div>
+    <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ACADEMIC WORKSPACE</p><h2>Keep your teaching day organized</h2><p>Open your timetable, notes, and faculty updates.</p></div><Clock3 /></div><div className="dash-feature-grid"><button type="button" className="dash-text-action" onClick={() => onNavigate('Timetable')}>Open timetable <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Open academic notes <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Notifications')}>View notifications <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('My Profile')}>Manage my profile <ArrowRight /></button></div></section>
   </section>
 }
 
