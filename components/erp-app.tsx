@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState, type FormEvent } from 'react'
-import { authClient } from '@/lib/auth-client'
 import ERPLiveSummary from '@/components/erp-live-summary'
 import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
@@ -333,10 +332,9 @@ export default function ERPApp({ initialRole, userName, workspace }: { initialRo
           <div className="workspace-copy"><strong>{activeProfile.name}</strong><span>{activeProfile.occupation}</span></div><ChevronDown className={profileOpen ? 'profile-chevron-open' : ''} />
         </button>
         {profileOpen && <div className="profile-settings glass-panel">
-          <p className="profile-settings-title">Signed in</p>
+          <p className="profile-settings-title">Profile</p>
           <p className="profile-account-name">{userName}</p>
           <p className="profile-account-role">{roleLabel}</p>
-          <button type="button" className="profile-signout-button" onClick={async () => { await authClient.signOut(); window.location.assign('/sign-in') }}>Sign out</button>
         </div>}
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <NavGroup title="Main" items={mainItems.map((item) => item.label === 'Inbox' ? { ...item, badge: String(analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90).length) } : item)} active={active} onSelect={selectItem} />
