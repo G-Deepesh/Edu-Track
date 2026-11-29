@@ -1,9 +1,8 @@
 'use client'
 
-import DashboardOverviewCharts from '@/components/dashboard-overview-charts'
 import {
-  Activity, ArrowRight, Bell, BookOpen, CalendarDays, Clock3,
-  GraduationCap, Heart, Hospital, UsersRound,
+  Activity, AlertTriangle, ArrowRight, Bell, BookOpen, CalendarDays,
+  CheckCircle2, Clock3, GraduationCap, Heart, Hospital, MapPin, UsersRound,
 } from 'lucide-react'
 
 type Profile = 'donor' | 'hospital' | 'bloodBank' | 'hod'
@@ -23,17 +22,84 @@ function Metric({ label, value, detail, icon: Icon, tone = '' }: { label: string
   return <article className="dash-overview-metric"><span className={`dash-metric-icon ${tone}`}><Icon aria-hidden="true" /></span><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>
 }
 
+const studentSubjects = [
+  { name: 'Mathematics', attendance: 96 },
+  { name: 'Physics', attendance: 88 },
+  { name: 'Biology', attendance: 94 },
+  { name: 'English', attendance: 100 },
+]
+
+const studentTodaySchedule = [
+  { time: '9:00 AM', subject: 'English', location: 'Room 102', status: 'Completed', tone: 'complete' },
+  { time: '10:30 AM', subject: 'Mathematics', location: 'Room 204', status: 'Up next', tone: 'next' },
+  { time: '1:00 PM', subject: 'Physics', location: 'Science Lab 2', status: 'Upcoming', tone: '' },
+  { time: '3:00 PM', subject: 'Biology', location: 'Room 118', status: 'Upcoming', tone: '' },
+]
+
+const studentActivity = [
+  { title: 'Physics attendance is nearing the threshold', detail: 'Your current attendance is 88%. Check with your faculty advisor about the next class.', time: 'Today', icon: AlertTriangle, tone: '' },
+  { title: 'Class announcement: Biology lab', detail: 'The practical session will begin in Lab 2 on Thursday, December 3.', time: 'Yesterday', icon: BookOpen, tone: 'is-class' },
+  { title: 'Timetable updated for Friday', detail: 'History now starts at 11:30 AM in Room 204 on Friday, December 4.', time: 'Nov 27', icon: CalendarDays, tone: 'is-timetable' },
+]
+
+function StudentAttendanceOverview({ onNavigate }: { onNavigate: (section: string) => void }) {
+  return <section className="dash-overview-card student-attendance-card" aria-labelledby="student-attendance-title">
+    <div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE OVERVIEW</p><h2 id="student-attendance-title">You’re showing up consistently</h2><p>Semester attendance across your enrolled courses.</p></div><CalendarDays aria-hidden="true" /></div>
+    <div className="student-attendance-summary"><strong>92%</strong><span>overall attendance</span></div>
+    <p className="student-attendance-context">46 of 50 classes attended · 4 courses tracked</p>
+    <div className="student-subject-list" aria-label="Attendance by course">
+      {studentSubjects.map(({ name: subject, attendance }) => <div className="student-subject-row" key={subject}>
+        <span>{subject}</span><strong className={attendance < 90 ? 'needs-attention' : ''}>{attendance}%</strong>
+        <progress className={attendance < 90 ? 'needs-attention' : ''} max={100} value={attendance} aria-label={`${subject} attendance: ${attendance}%`} />
+      </div>)}
+    </div>
+    <div className="student-attendance-alert"><AlertTriangle aria-hidden="true" /><span>Physics is at 88%. A few attended classes can bring it back above your 90% target.</span></div>
+    <button className="dash-text-action" type="button" onClick={() => onNavigate('Attendance Reports')}>View attendance report <ArrowRight /></button>
+  </section>
+}
+
+function StudentTodayTimetable({ onNavigate }: { onNavigate: (section: string) => void }) {
+  return <section className="dash-overview-card" aria-labelledby="student-timetable-title">
+    <div className="dash-section-title"><div><p className="dash-card-eyebrow">TODAY&apos;S TIMETABLE</p><h2 id="student-timetable-title">Your classes today</h2><p>Stay one step ahead of your next class.</p></div><span className="student-schedule-count">4 sessions</span></div>
+    <div className="student-schedule-list">
+      {studentTodaySchedule.map(({ time, subject, location, status, tone }) => <div className="student-schedule-row" key={`${time}-${subject}`}>
+        <time className="student-schedule-time">{time}</time>
+        <div className="student-schedule-class"><strong>{subject}</strong><small><MapPin aria-hidden="true" />{location}</small></div>
+        <span className={`student-schedule-status ${tone === 'next' ? 'is-next' : ''}`}>{tone === 'complete' && <CheckCircle2 aria-hidden="true" />}{status}</span>
+      </div>)}
+    </div>
+    <button className="dash-text-action" type="button" onClick={() => onNavigate('Timetable')}>Open full timetable <ArrowRight /></button>
+  </section>
+}
+
+function StudentRecentActivity({ onNavigate }: { onNavigate: (section: string) => void }) {
+  return <section className="dash-overview-card student-activity-card" aria-labelledby="student-activity-title">
+    <div className="dash-section-title"><div><p className="dash-card-eyebrow">RECENT ACTIVITY</p><h2 id="student-activity-title">A few things to know</h2><p>Recent class, attendance, and timetable updates.</p></div><Bell aria-hidden="true" /></div>
+    <div className="student-activity-list">
+      {studentActivity.map(({ title, detail, time, icon: Icon, tone }) => <article className="student-activity-item" key={title}>
+        <span className={`student-activity-icon ${tone}`}><Icon aria-hidden="true" /></span>
+        <div className="student-activity-copy"><strong>{title}</strong><span>{detail}</span><time>{time}</time></div>
+      </article>)}
+    </div>
+    <button className="dash-text-action" type="button" onClick={() => onNavigate('Shortage Alerts & Notifications')}>View all updates <ArrowRight /></button>
+  </section>
+}
+
 function DonorOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
   return <section className="dash-overview donor-overview" aria-label="Student dashboard overview">
     <OverviewHeader eyebrow="YOUR STUDENT DASHBOARD" title={`Welcome, ${name.split(' ')[0]}`} detail="A clear view of your classes, attendance, and academic progress." icon={BookOpen} />
     <div className="dash-sample-note">Illustrative student data <span>•</span> Confirm attendance and academic records with your institution.</div>
-    <div className="dash-metric-grid"><Metric label="Overall attendance" value="92%" detail="46 of 50 classes attended" icon={CalendarDays} tone="green"/><Metric label="Classes today" value="4" detail="Next class at 10:30 AM" icon={BookOpen}/><Metric label="Needs attention" value="1 course" detail="Physics attendance at 88%" icon={Activity} tone="red"/></div>
-    <DashboardOverviewCharts profile="donor" />
-    <div className="dash-feature-grid">
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">TODAY’S TIMETABLE</p><h2>Classes on your schedule</h2><p>Keep your upcoming sessions in view.</p></div><CalendarDays /></div><p>Mathematics · 10:30 AM · Room 204<br/>Physics lab · 1:00 PM · Science Lab 2</p><button className="dash-text-action" type="button" onClick={() => onNavigate('Timetable')}>View weekly timetable <ArrowRight /></button></section>
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ACADEMIC UPDATES</p><h2>Stay on track</h2><p>Review important class and attendance updates.</p></div><Bell /></div><p>One attendance alert · Two new faculty notes<br/>Latest update: Biology lab checklist</p><button className="dash-text-action" type="button" onClick={() => onNavigate('Shortage Alerts & Notifications')}>Review notifications <ArrowRight /></button></section>
+    <div className="student-overview-grid">
+      <StudentAttendanceOverview onNavigate={onNavigate} />
+      <StudentTodayTimetable onNavigate={onNavigate} />
+      <StudentRecentActivity onNavigate={onNavigate} />
     </div>
-    <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">QUICK ACCESS</p><h2>Your learning workspace</h2><p>Open your reports, personal profile, notes, or daily attendance.</p></div><GraduationCap /></div><div className="dash-feature-grid"><button className="dash-text-action" type="button" onClick={() => onNavigate('My Profile')}>Update my profile <ArrowRight /></button><button className="dash-text-action" type="button" onClick={() => onNavigate('Attendance Reports')}>View attendance reports <ArrowRight /></button><button className="dash-text-action" type="button" onClick={() => onNavigate('Academic Notes')}>Open academic notes <ArrowRight /></button><button className="dash-text-action" type="button" onClick={() => onNavigate('My Attendance')}>Explore my attendance <ArrowRight /></button></div></section>
+    <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">QUICK ACCESS</p><h2>Your learning workspace</h2><p>Jump straight to the tools you use most.</p></div><GraduationCap aria-hidden="true" /></div><div className="student-quick-links">
+      <button className="dash-text-action" type="button" onClick={() => onNavigate('My Profile')}>Update my profile <ArrowRight /></button>
+      <button className="dash-text-action" type="button" onClick={() => onNavigate('Attendance Reports')}>Attendance reports <ArrowRight /></button>
+      <button className="dash-text-action" type="button" onClick={() => onNavigate('Academic Notes')}>Academic notes <ArrowRight /></button>
+      <button className="dash-text-action" type="button" onClick={() => onNavigate('My Attendance')}>My attendance <ArrowRight /></button>
+    </div></section>
   </section>
 }
 

@@ -316,8 +316,51 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .dash-alert-row button svg { width:12px; }
 .dash-bank-footnote { display:flex; align-items:center; gap:7px; margin:12px 4px 0; color:#796b60; font-size:9px; }
 .dash-bank-footnote svg { width:14px; color:#678a70; }
-@media (max-width: 900px) { .dash-overview { padding:5px 0 28px; } .dash-overview-header { padding:22px; } .dash-metric-grid { gap:8px; } .dash-overview-metric { gap:9px; padding:13px 12px; } .dash-overview-metric strong { font-size:20px; } .dash-overview-metric small { line-height:1.35; } .dash-request-row { grid-template-columns:7px minmax(100px,1.3fr) 40px minmax(80px,.9fr) auto; gap:8px; } }
-@media (max-width: 620px) { .dash-overview-header { align-items:flex-start; padding:19px; } .dash-header-icon { width:42px; height:42px; flex-basis:42px; border-radius:14px; } .dash-metric-grid { grid-template-columns:1fr; } .dash-overview-metric { padding:12px 14px; } .dash-feature-grid { grid-template-columns:1fr; } .dash-donor-reminder { align-items:flex-start; flex-wrap:wrap; } .dash-donor-reminder > div { flex-basis:calc(100% - 55px); } .dash-donor-reminder > button { margin-left:47px; } .request-title { align-items:flex-start; } .dash-request-row { grid-template-columns:7px minmax(95px,1fr) 38px auto; gap:7px; padding:9px 0; } .dash-request-status { display:none; } .dash-row-action { padding:6px; } .dash-hospital-footer { justify-content:flex-start; } .dash-hospital-footer > span { margin-left:0; } .dash-stock-row { grid-template-columns:30px minmax(40px,1fr) 50px 50px; gap:7px; } .dash-alert-row { align-items:flex-start; } .dash-alert-row button { padding:7px; } .dash-sample-note { align-items:flex-start; line-height:1.5; } }
+.student-overview-grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); align-items:stretch; gap:14px; }
+.student-attendance-card { background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(239,248,240,.82)); }
+.student-attendance-summary { display:flex; align-items:flex-end; gap:10px; margin:18px 0 5px; }
+.student-attendance-summary strong { color:#315d49; font-size:48px; letter-spacing:-.075em; line-height:.95; }
+.student-attendance-summary span { padding-bottom:4px; color:#6c7f70; font-size:10px; }
+.student-attendance-context { margin:0 0 16px; color:#728071; font-size:10px; }
+.student-subject-list { display:flex; flex-direction:column; gap:12px; }
+.student-subject-row { display:grid; grid-template-columns:minmax(0,1fr) 38px; gap:7px 12px; align-items:center; }
+.student-subject-row span { overflow:hidden; color:#655f55; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.student-subject-row strong { color:#4d6854; font-size:10px; text-align:right; }
+.student-subject-row strong.needs-attention { color:#a84950; }
+.student-subject-row progress { grid-column:1 / -1; width:100%; height:6px; overflow:hidden; appearance:none; border:0; border-radius:99px; background:#e7eee6; }
+.student-subject-row progress::-webkit-progress-bar { border-radius:99px; background:#e7eee6; }
+.student-subject-row progress::-webkit-progress-value { border-radius:99px; background:linear-gradient(90deg,#6a9b77,#9fc5a0); }
+.student-subject-row progress::-moz-progress-bar { border-radius:99px; background:linear-gradient(90deg,#6a9b77,#9fc5a0); }
+.student-subject-row progress.needs-attention::-webkit-progress-value { background:linear-gradient(90deg,#c78365,#b74e50); }
+.student-subject-row progress.needs-attention::-moz-progress-bar { background:linear-gradient(90deg,#c78365,#b74e50); }
+.student-attendance-alert { display:flex; align-items:center; gap:9px; margin-top:17px; padding:11px 12px; border:1px solid #f1e2d8; border-radius:13px; color:#885d43; background:#fff8ef; font-size:9px; line-height:1.5; }
+.student-attendance-alert svg { width:15px; flex:0 0 15px; color:#bd8051; }
+.student-schedule-count { padding:6px 9px; border-radius:99px; color:#5b8061; background:#eaf4e9; font-size:9px; font-weight:700; white-space:nowrap; }
+.student-schedule-list { margin:15px 0 14px; }
+.student-schedule-row { display:grid; grid-template-columns:63px minmax(0,1fr) auto; align-items:center; gap:10px; min-height:55px; border-top:1px solid #f0e9e1; }
+.student-schedule-time { color:#766b60; font-size:9px; font-weight:700; font-variant-numeric:tabular-nums; }
+.student-schedule-class { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.student-schedule-class strong { overflow:hidden; color:#453e37; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.student-schedule-class small { display:flex; align-items:center; gap:4px; color:#8c8074; font-size:8px; }
+.student-schedule-class small svg { width:10px; height:10px; }
+.student-schedule-status { display:inline-flex; align-items:center; gap:4px; padding:5px 7px; border-radius:99px; color:#71806e; background:#f0f4ed; font-size:8px; font-weight:700; white-space:nowrap; }
+.student-schedule-status svg { width:11px; height:11px; }
+.student-schedule-status.is-next { color:#9a6847; background:#fff1e3; }
+.student-activity-card { grid-column:1 / -1; }
+.student-activity-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0 18px; margin-top:14px; }
+.student-activity-item { display:flex; align-items:flex-start; gap:10px; min-width:0; padding:13px 0; border-top:1px solid #f0e9e1; }
+.student-activity-icon { display:grid; width:31px; height:31px; flex:0 0 31px; place-items:center; border-radius:11px; color:#a84950; background:#faece8; }
+.student-activity-icon svg { width:15px; height:15px; }
+.student-activity-icon.is-class { color:#598265; background:#edf5ec; }
+.student-activity-icon.is-timetable { color:#8c744d; background:#f5f0e5; }
+.student-activity-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:4px; }
+.student-activity-copy strong { color:#514940; font-size:10px; line-height:1.4; }
+.student-activity-copy span { color:#8b7f73; font-size:9px; line-height:1.45; }
+.student-activity-copy time { color:#a09284; font-size:8px; }
+.student-quick-links { display:flex; flex-wrap:wrap; gap:13px 24px; margin-top:14px; }
+.student-quick-links .dash-text-action { min-height:28px; }
+@media (max-width: 900px) { .dash-overview { padding:5px 0 28px; } .dash-overview-header { padding:22px; } .dash-metric-grid { gap:8px; } .dash-overview-metric { gap:9px; padding:13px 12px; } .dash-overview-metric strong { font-size:20px; } .dash-overview-metric small { line-height:1.35; } .dash-request-row { grid-template-columns:7px minmax(100px,1.3fr) 40px minmax(80px,.9fr) auto; gap:8px; } .student-overview-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .student-schedule-row { grid-template-columns:56px minmax(0,1fr); gap:8px; padding:8px 0; } .student-schedule-status { grid-column:2; justify-self:start; margin-top:-3px; } .student-activity-list { grid-template-columns:1fr; } }
+@media (max-width: 620px) { .dash-overview-header { align-items:flex-start; padding:19px; } .student-overview-grid { grid-template-columns:1fr; } .student-activity-card { grid-column:auto; } .student-attendance-summary strong { font-size:42px; } .dash-header-icon { width:42px; height:42px; flex-basis:42px; border-radius:14px; } .dash-metric-grid { grid-template-columns:1fr; } .dash-overview-metric { padding:12px 14px; } .dash-feature-grid { grid-template-columns:1fr; } .dash-donor-reminder { align-items:flex-start; flex-wrap:wrap; } .dash-donor-reminder > div { flex-basis:calc(100% - 55px); } .dash-donor-reminder > button { margin-left:47px; } .request-title { align-items:flex-start; } .dash-request-row { grid-template-columns:7px minmax(95px,1fr) 38px auto; gap:7px; padding:9px 0; } .dash-request-status { display:none; } .dash-row-action { padding:6px; } .dash-hospital-footer { justify-content:flex-start; } .dash-hospital-footer > span { margin-left:0; } .dash-stock-row { grid-template-columns:30px minmax(40px,1fr) 50px 50px; gap:7px; } .dash-alert-row { align-items:flex-start; } .dash-alert-row button { padding:7px; } .dash-sample-note { align-items:flex-start; line-height:1.5; } }
 
 .dashboard-profile-option.selected { border-color: rgba(122,85,49,.55); background: rgba(255,255,255,.72); box-shadow: 0 3px 9px rgba(74,58,33,.08); }
 .dashboard-profile-option:focus-visible { outline: 2px solid #765838; outline-offset: 2px; }
