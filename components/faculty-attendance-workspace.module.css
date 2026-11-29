@@ -7,7 +7,7 @@
   --att-surface: rgba(255, 255, 255, 0.72);
   width: min(100%, 1380px);
   margin: 0 auto;
-  padding: 8px 4px 36px;
+  padding: 8px 20px 36px;
   color: var(--att-ink);
 }
 .workspace button,
@@ -43,7 +43,7 @@
 .doneStep > span { border-color: #dce9dc; background: #e9f2e7; color: #50785b; }
 .twoColumn { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(275px, .8fr); align-items: stretch; gap: 16px; }
 .sideColumn, .reviewAside { display: flex; flex-direction: column; gap: 14px; }
-.card { min-width: 0; padding: 20px; border: 1px solid rgba(255, 255, 255, .86); border-radius: 20px; background: var(--att-surface); box-shadow: 0 14px 36px rgba(73, 95, 73, .08), inset 0 1px 0 rgba(255, 255, 255, .82); backdrop-filter: blur(18px); }
+.card { min-width: 0; padding: 20px; border: 1.5px solid rgba(0, 0, 0, .78); border-radius: 20px; background: var(--att-surface); box-shadow: 0 14px 36px rgba(73, 95, 73, .08), inset 0 1px 0 rgba(255, 255, 255, .82); backdrop-filter: blur(18px); }
 .cardHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 19px; }
 .cardHeading h2 { margin: 5px 0 5px; color: var(--att-ink); font-size: 17px; font-weight: 760; letter-spacing: -.035em; }
 .cardHeading p:not(.sectionKicker) { max-width: 650px; margin: 0; color: var(--att-muted); font-size: 11px; line-height: 1.5; }
@@ -97,7 +97,7 @@
 .imagePreview figcaption button { display: grid; flex: 0 0 auto; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 7px; background: transparent; color: #7f8c82; cursor: pointer; }
 .imagePreview figcaption button:hover { background: #f3e7e3; color: #a74b4b; }
 .imagePreview figcaption svg { width: 13px; height: 13px; }
-.consentCard { padding: 19px; border: 1px solid rgba(176, 146, 79, .2); border-radius: 18px; background: rgba(255, 250, 233, .79); box-shadow: 0 10px 28px rgba(94, 86, 52, .06); }
+.consentCard { padding: 19px; border: 1.5px solid rgba(0, 0, 0, .78); border-radius: 18px; background: rgba(255, 250, 233, .79); box-shadow: 0 10px 28px rgba(94, 86, 52, .06); }
 .consentCard > p { margin: 0 0 14px; color: #766c50; font-size: 10px; line-height: 1.58; }
 .consentLabel { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border: 1px solid rgba(176, 146, 79, .17); border-radius: 12px; background: rgba(255, 255, 255, .54); color: #665b3f; font-size: 10px; line-height: 1.5; cursor: pointer; }
 .consentLabel input { width: 15px; height: 15px; flex: 0 0 auto; margin: 1px 0 0; accent-color: #5c8166; }
@@ -201,6 +201,6 @@
 .legend i { width: 7px; height: 7px; border-radius: 2px; }
 .presentLegend { background: #6e9a72; }.absentLegend { background: #c77c70; }.excusedLegend { background: #d5b364; }
 @media (max-width: 980px) { .twoColumn, .reviewLayout { grid-template-columns: minmax(0, 1fr); } .sideColumn, .reviewAside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .reviewAside .card { min-width: 0; } }
-@media (max-width: 700px) { .workspace { padding: 4px 0 26px; } .header { align-items: flex-start; flex-direction: column; gap: 12px; } .headerMeta { justify-content: flex-start; } .sideColumn, .reviewAside { grid-template-columns: minmax(0, 1fr); } .sectionTabs { width: 100%; } .sectionTabs button { flex: 1; justify-content: center; padding: 0 9px; } .card { padding: 16px; } .rosterToolbar { align-items: stretch; flex-direction: column; } .filterGroup { overflow-x: auto; } .filterGroup button { flex: 1; } .reportGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .workspace { padding: 4px 14px 26px; } .header { align-items: flex-start; flex-direction: column; gap: 12px; } .headerMeta { justify-content: flex-start; } .sideColumn, .reviewAside { grid-template-columns: minmax(0, 1fr); } .sectionTabs { width: 100%; } .sectionTabs button { flex: 1; justify-content: center; padding: 0 9px; } .card { padding: 16px; } .rosterToolbar { align-items: stretch; flex-direction: column; } .filterGroup { overflow-x: auto; } .filterGroup button { flex: 1; } .reportGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .step { gap: 5px; font-size: 8px; } .step:not(:last-child)::after { margin: 0 5px; } .step > span { width: 22px; height: 22px; } .sessionMeta { grid-template-columns: 1fr; } .sessionMeta > div { flex-direction: row; align-items: center; justify-content: space-between; } .rosterTable th, .rosterTable td { padding: 8px 6px; } .markGroup { flex-wrap: wrap; } .markGroup button { min-height: 25px; padding: 0 6px; font-size: 7px; } .recognitionCounts > div { padding: 8px 6px; } .recognitionCounts span { font-size: 7px; } .recognitionCounts strong { font-size: 8px; } .completeCard { padding: 22px 14px; } .completeStats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .recordHeader > span:last-child { margin-left: 0; } .reportDetail > div:first-child { flex-direction: column; gap: 4px; } .rosterFooter { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .primaryButton { transition: none; } .primaryButton:hover:not(:disabled) { transform: none; } }
