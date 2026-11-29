@@ -2504,7 +2504,7 @@ body {
 .hod-student-views button.active { border-color: rgba(52,139,119,.2); background: #e7f4ef; color: #247562; }
 .hod-student-views button:focus-visible, .hod-student-search input:focus-visible, .hod-allocation-table select:focus-visible { outline: 2px solid #328c76; outline-offset: 2px; }
 
-.hod-students .hod-student-panel { padding: 19px; border: 1px solid rgba(255, 255, 255, .75); }
+.hod-students .hod-student-panel { padding: 19px; border: 1.5px solid #000; }
 .hod-students .hod-student-panel-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 15px; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
 .hod-students-eyebrow { margin: 0 0 5px; color: #71877f; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
 .hod-student-panel-heading h2, .hod-semester-card h2 { margin: 0; color: var(--hod-ink); font-size: 17px; letter-spacing: -.025em; }
