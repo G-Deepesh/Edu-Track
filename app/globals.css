@@ -1987,6 +1987,21 @@ body {
 .student-week-row:last-child { border: 0; }
 .student-week-row strong { color: var(--student-ink); }
 .student-week-row span { color: #718087; }
+.student-attendance-readonly { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 15px; border: 1px solid rgba(89, 123, 102, .18); border-radius: 14px; background: rgba(89, 123, 102, .07); color: #547461; }
+.student-attendance-readonly > svg { flex: 0 0 19px; width: 19px; height: 19px; }
+.student-attendance-readonly p { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: 10px; line-height: 1.5; }
+.student-attendance-readonly strong { color: var(--student-ink); font-size: 11px; }
+.student-attendance-readonly span { color: #6e7e7b; }
+.student-attendance-table-wrap { overflow-x: auto; }
+.student-attendance-table { width: 100%; border-collapse: collapse; text-align: left; }
+.student-attendance-table th { padding: 9px 11px; border-bottom: 1px solid var(--student-line); color: #82908d; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.student-attendance-table td { padding: 12px 11px; border-bottom: 1px solid var(--student-line); color: #63737a; font-size: 10px; }
+.student-attendance-table tbody tr:last-child td { border-bottom: 0; }
+.student-attendance-table td:nth-child(2) { color: var(--student-ink); font-weight: 650; }
+.student-attendance-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 9px; font-weight: 750; }
+.student-attendance-status.present { background: rgba(86, 139, 112, .12); color: #4d8067; }
+.student-attendance-status.absent { background: rgba(190, 93, 84, .11); color: #a34e48; }
+.student-attendance-sample-note { margin: 10px 0 0; color: #82908d; font-size: 9px; }
 .student-chart-frame { width: 100%; height: 235px; min-height: 235px; aspect-ratio: auto; }
 .student-chart-frame .recharts-cartesian-axis-tick text { fill: #798780; font-size: 9px; }
 .student-chart-frame .recharts-cartesian-grid-horizontal line { stroke: rgba(36, 59, 74, .09); }

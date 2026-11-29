@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, ImagePlus, Mail, MapPin, Phone, Save, UserRound, X } from 'lucide-react'
+import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, ImagePlus, Mail, MapPin, Phone, Save, ShieldCheck, UserRound, X } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 
@@ -30,12 +30,19 @@ const dailyAttendance = [
   { day: 'Fri', present: 5, absent: 0 },
 ]
 
+const attendanceHistory = [
+  { date: 'Nov 27, 2026', subject: 'Physics', status: 'Present' },
+  { date: 'Nov 26, 2026', subject: 'Mathematics', status: 'Present' },
+  { date: 'Nov 25, 2026', subject: 'Biology', status: 'Absent' },
+  { date: 'Nov 24, 2026', subject: 'English', status: 'Present' },
+  { date: 'Nov 23, 2026', subject: 'History', status: 'Present' },
+]
+
 const monthlyConfig = {
   attended: { label: 'Attended', color: 'var(--chart-1)' },
   missed: { label: 'Missed', color: 'var(--chart-2)' },
 } satisfies ChartConfig
 
-const subjectConfig = { rate: { label: 'Attendance', color: 'var(--chart-1)' } } satisfies ChartConfig
 const dailyConfig = {
   present: { label: 'Present', color: 'var(--chart-1)' },
   absent: { label: 'Absent', color: 'var(--chart-2)' },
@@ -245,13 +252,16 @@ function AcademicNotes() {
 }
 
 function MyAttendance() {
-  return <section className="pulse-overview student-dashboard-view"><SectionHeader eyebrow="ATTENDANCE OVERVIEW" title="My attendance" detail="Explore your overall percentage, subject-wise attendance, and daily class history." />
+  return <section className="pulse-overview student-dashboard-view" aria-label="Read-only student attendance">
+    <SectionHeader eyebrow="ATTENDANCE OVERVIEW" title="My attendance" detail="Review overall and subject-wise percentages, plus recent class records." />
+    <div className="student-attendance-readonly" role="note"><ShieldCheck aria-hidden="true" /><p><strong>Student records are view-only</strong><span>Attendance is recorded by faculty. Contact an instructor if a record needs correction.</span></p></div>
     <div className="student-summary-grid"><MetricCard label="Overall percentage" value="92%" detail="46 of 50 classes attended" /><MetricCard label="Subjects on track" value="4 of 5" detail="One subject needs attention" /><MetricCard label="Daily attendance" value="23 of 25" detail="This week across all subjects" /></div>
     <div className="student-attendance-charts">
       <Panel title="Overall attendance" eyebrow="SEMESTER TO DATE"><div className="student-donut-wrap"><ChartContainer config={overallConfig} className="student-donut-chart"><PieChart accessibilityLayer><Pie data={overallData} dataKey="value" nameKey="name" innerRadius="67%" outerRadius="91%" paddingAngle={3} stroke="none">{overallData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}</Pie><Tooltip content={<ChartTooltipContent nameKey="name" />} /></PieChart></ChartContainer><div className="student-donut-label"><strong>92%</strong><small>attended</small></div></div><div className="student-chart-legend"><span><i className="present" />46 attended</span><span><i className="missed" />4 missed</span></div></Panel>
-      <Panel title="Subject-wise attendance" eyebrow="BY COURSE"><ChartContainer config={subjectConfig} className="student-chart-frame"><BarChart data={subjectAttendance} accessibilityLayer layout="vertical" margin={{ top: 2, right: 10, left: 4, bottom: 2 }}><CartesianGrid horizontal={false} strokeDasharray="3 5" /><XAxis type="number" domain={[0, 100]} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} /><YAxis type="category" dataKey="subject" width={82} axisLine={false} tickLine={false} /><Tooltip content={<ChartTooltipContent />} /><Bar dataKey="rate" fill="var(--color-rate)" radius={[0, 5, 5, 0]} /></BarChart></ChartContainer></Panel>
-      <Panel title="Daily attendance history" eyebrow="THIS WEEK" className="student-daily-chart-panel"><ChartContainer config={dailyConfig} className="student-chart-frame"><AreaChart data={dailyAttendance} accessibilityLayer margin={{ top: 8, right: 10, left: -16, bottom: 0 }}><defs><linearGradient id="studentAttendanceFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-present)" stopOpacity={0.25} /><stop offset="95%" stopColor="var(--color-present)" stopOpacity={0.02} /></linearGradient></defs><CartesianGrid vertical={false} strokeDasharray="3 5" /><XAxis dataKey="day" axisLine={false} tickLine={false} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} /><Tooltip content={<ChartTooltipContent />} /><Area type="monotone" dataKey="present" stroke="var(--color-present)" fill="url(#studentAttendanceFill)" strokeWidth={2.5} /><Area type="monotone" dataKey="absent" stroke="var(--color-absent)" fill="none" strokeWidth={2} /></AreaChart></ChartContainer></Panel>
+      <Panel title="Subject-wise attendance" eyebrow="BY COURSE"><div className="student-subject-list">{subjectAttendance.map((subject) => <div key={subject.subject}><span>{subject.subject}</span><div className="student-subject-track"><span style={{ width: `${subject.rate}%` }} /></div><strong>{subject.rate}%</strong></div>)}</div></Panel>
+      <Panel title="Daily attendance trend" eyebrow="THIS WEEK" className="student-daily-chart-panel"><ChartContainer config={dailyConfig} className="student-chart-frame"><AreaChart data={dailyAttendance} accessibilityLayer margin={{ top: 8, right: 10, left: -16, bottom: 0 }}><defs><linearGradient id="studentAttendanceFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-present)" stopOpacity={0.25} /><stop offset="95%" stopColor="var(--color-present)" stopOpacity={0.02} /></linearGradient></defs><CartesianGrid vertical={false} strokeDasharray="3 5" /><XAxis dataKey="day" axisLine={false} tickLine={false} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} /><Tooltip content={<ChartTooltipContent />} /><Area type="monotone" dataKey="present" stroke="var(--color-present)" fill="url(#studentAttendanceFill)" strokeWidth={2.5} /><Area type="monotone" dataKey="absent" stroke="var(--color-absent)" fill="none" strokeWidth={2} /></AreaChart></ChartContainer></Panel>
     </div>
+    <Panel title="Attendance history" eyebrow="RECENT CLASS RECORDS"><div className="student-attendance-table-wrap"><table className="student-attendance-table"><caption className="sr-only">Recent attendance by date, subject, and status. These are illustrative sample records.</caption><thead><tr><th scope="col">Date</th><th scope="col">Subject</th><th scope="col">Status</th></tr></thead><tbody>{attendanceHistory.map((record) => <tr key={`${record.date}-${record.subject}`}><td>{record.date}</td><td>{record.subject}</td><td><span className={`student-attendance-status ${record.status.toLowerCase()}`}>{record.status}</span></td></tr>)}</tbody></table></div><p className="student-attendance-sample-note">Illustrative sample records. Confirm official attendance with your institution.</p></Panel>
   </section>
 }
 
