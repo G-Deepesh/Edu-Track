@@ -4,6 +4,10 @@ import {
   Activity, AlertTriangle, ArrowRight, Bell, BookOpen, CalendarDays,
   CheckCircle2, Clock3, GraduationCap, Heart, Hospital, MapPin, UsersRound,
 } from 'lucide-react'
+import {
+  Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
+  Tooltip, XAxis, YAxis,
+} from 'recharts'
 
 type Profile = 'donor' | 'hospital' | 'bloodBank' | 'hod'
 
@@ -166,15 +170,74 @@ function HospitalOverview({ name, onNavigate }: { name: string; onNavigate: (sec
 }
 
 function BloodBankOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
+  const attendanceWeek = [
+    { day: 'Mon', present: 29, absent: 3 },
+    { day: 'Tue', present: 30, absent: 2 },
+    { day: 'Wed', present: 27, absent: 5 },
+    { day: 'Thu', present: 31, absent: 1 },
+    { day: 'Fri', present: 28, absent: 4 },
+  ]
+  const attendanceToday = [{ name: 'Present', value: 28 }, { name: 'Absent', value: 4 }]
+  const attendanceColors = ['#528b75', '#d98672']
+  const shortageStudents = [
+    { initials: 'AM', name: 'Aarav Mehta', detail: 'Grade 10 · Section A', rate: '72%' },
+    { initials: 'SK', name: 'Sara Khan', detail: 'Grade 10 · Section A', rate: '78%' },
+    { initials: 'RV', name: 'Rohan Verma', detail: 'Grade 10 · Section A', rate: '81%' },
+  ]
+
   return <section className="dash-overview bloodbank-overview" aria-label="Class teacher dashboard overview">
-    <OverviewHeader eyebrow="CLASS TEACHER OVERVIEW" title={`Welcome, ${name.split(' ')[0]}`} detail={`${name} · Your class, attendance, and academic activities in one place.`} icon={BookOpen}/>
-    <div className="dash-sample-note">Classroom overview <span>•</span> Figures shown here are illustrative sample data.</div>
-    <div className="dash-metric-grid"><Metric label="My class" value="32 students" detail="Your assigned class roster" icon={BookOpen}/><Metric label="Attendance today" value="88%" detail="28 of 32 students present" icon={CalendarDays} tone="green"/><Metric label="Attendance shortage" value="5 students" detail="May need follow-up" icon={Clock3} tone="red"/></div>
-    <div className="dash-feature-grid">
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">CLASSROOM</p><h2>My Class</h2><p>Keep track of your students and classroom activity.</p></div><BookOpen /></div><p>32 students · Class teacher: {name}</p><button type="button" className="dash-text-action" onClick={() => onNavigate('My Class')}>View my class <ArrowRight /></button></section>
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE</p><h2>Attendance Monitoring</h2><p>Review today’s attendance and students needing support.</p></div><CalendarDays /></div><p>28 present · 4 absent<br/>5 students below the attendance threshold</p><button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Monitoring')}>Monitor attendance <ArrowRight /></button></section>
+    <OverviewHeader eyebrow="CLASS TEACHER OVERVIEW" title={`Welcome, ${name.split(' ')[0]}`} detail="Your classroom at a glance—attendance, student support, and the next steps for your class." icon={BookOpen} />
+    <div className="dash-sample-note">Class 10 · Section A <span>•</span> Illustrative sample figures for the current school week.</div>
+    <div className="dash-metric-grid bloodbank-metric-grid">
+      <Metric label="Class strength" value="32 students" detail="Assigned class roster" icon={UsersRound} />
+      <Metric label="Present today" value="28 / 32" detail="4 students absent" icon={CheckCircle2} tone="green" />
+      <Metric label="Attendance rate" value="88%" detail="Across today’s roll call" icon={CalendarDays} />
+      <Metric label="Shortage count" value="5 students" detail="Below the 85% threshold" icon={AlertTriangle} tone="red" />
     </div>
-    <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ACADEMIC WORKSPACE</p><h2>Plan and stay informed</h2><p>Open your reports, notes, timetable, and class notifications.</p></div><Clock3 /></div><div className="dash-feature-grid"><button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Shortage')}>Review attendance shortage <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Reports')}>View reports <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Open academic notes <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Notifications')}>View notifications <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Timetable')}>Open timetable <ArrowRight /></button></div></section>
+    <div className="bloodbank-overview-grid">
+      <section className="dash-overview-card class-attendance-trend" aria-labelledby="class-attendance-trend-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">WEEKLY ATTENDANCE</p><h2 id="class-attendance-trend-title">A steady week so far</h2><p>Students present in class each day.</p></div><CalendarDays aria-hidden="true" /></div>
+        <div className="class-overview-chart" role="img" aria-label="Weekly attendance: Monday 29 present, Tuesday 30, Wednesday 27, Thursday 31, Friday 28">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={attendanceWeek} margin={{ top: 12, right: 8, left: -22, bottom: 0 }} barGap={5}>
+              <CartesianGrid vertical={false} stroke="rgba(96,76,43,.12)" strokeDasharray="4 4" />
+              <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#887653', fontSize: 11 }} />
+              <YAxis domain={[0, 32]} ticks={[0, 8, 16, 24, 32]} axisLine={false} tickLine={false} tick={{ fill: '#887653', fontSize: 10 }} />
+              <Tooltip cursor={{ fill: 'rgba(82,139,117,.08)' }} contentStyle={{ borderRadius: 12, border: '1px solid rgba(96,76,43,.12)', background: '#fffdf5', fontSize: 12 }} />
+              <Bar dataKey="present" name="Present" fill="#528b75" radius={[6, 6, 0, 0]} maxBarSize={32} />
+              <Bar dataKey="absent" name="Absent" fill="#d98672" radius={[6, 6, 0, 0]} maxBarSize={32} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="class-chart-legend"><span><i className="is-present" />Present</span><span><i className="is-absent" />Absent</span><small>Class size: 32</small></div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Monitoring')}>Open attendance monitoring <ArrowRight aria-hidden="true" /></button>
+      </section>
+      <section className="dash-overview-card class-attendance-today" aria-labelledby="class-today-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">TODAY&apos;S SNAPSHOT</p><h2 id="class-today-title">Attendance split</h2><p>Roll call for Class 10 · Section A.</p></div><CheckCircle2 aria-hidden="true" /></div>
+        <div className="class-attendance-donut" role="img" aria-label="28 students present and 4 absent out of 32">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart><Pie data={attendanceToday} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="88%" paddingAngle={3} stroke="none">{attendanceToday.map((entry, index) => <Cell key={entry.name} fill={attendanceColors[index]} />)}</Pie><Tooltip contentStyle={{ borderRadius: 12, border: '1px solid rgba(96,76,43,.12)', background: '#fffdf5', fontSize: 12 }} /></PieChart>
+          </ResponsiveContainer>
+          <div className="class-donut-center"><strong>88%</strong><span>present today</span></div>
+        </div>
+        <div className="class-attendance-key"><span><i className="is-present" />Present <strong>28</strong></span><span><i className="is-absent" />Absent <strong>4</strong></span></div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Records')}>Review attendance records <ArrowRight aria-hidden="true" /></button>
+      </section>
+      <section className="dash-overview-card class-shortage-card" aria-labelledby="class-shortage-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">NEEDS FOLLOW-UP</p><h2 id="class-shortage-title">Attendance shortage</h2><p>5 students are below the 85% attendance target.</p></div><span className="class-shortage-pill">5 to review</span></div>
+        <div className="class-shortage-list">{shortageStudents.map((student) => <article className="class-shortage-student" key={student.initials}><span className="class-student-avatar">{student.initials}</span><span className="class-shortage-student-copy"><strong>{student.name}</strong><small>{student.detail}</small></span><strong className="class-shortage-rate">{student.rate}</strong></article>)}</div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Shortage')}>View all shortage cases <ArrowRight aria-hidden="true" /></button>
+      </section>
+      <section className="dash-overview-card class-quick-actions" aria-labelledby="class-quick-actions-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">CLASSROOM TOOLS</p><h2 id="class-quick-actions-title">Keep the class moving</h2><p>Pick up where you left off.</p></div><GraduationCap aria-hidden="true" /></div>
+        <div className="class-quick-action-links">
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('My Class')}>Open class roster <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Add an academic note <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Timetable')}>Check class timetable <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Notifications')}>Review class updates <ArrowRight aria-hidden="true" /></button>
+        </div>
+      </section>
+    </div>
   </section>
 }
 

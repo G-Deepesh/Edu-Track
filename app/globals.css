@@ -114,6 +114,45 @@
 .class-alert-content h3 small { color:#887653; font-size:10px; font-weight:500; }
 .class-alert-content p { margin:0; color:#766443; font-size:12px; line-height:1.6; }
 @media (max-width: 640px) { .class-alert-card { gap:10px; padding:12px; } .class-alert-content h3 { flex-wrap:wrap; } }
+
+.bloodbank-overview { width:min(100%, 1260px); margin:0 auto; padding:12px clamp(16px, 3.2vw, 46px) 42px; }
+.bloodbank-overview-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(260px,.85fr); gap:18px; margin-top:20px; }
+.bloodbank-overview .dash-overview-card { min-width:0; padding:22px; border:1px solid rgba(96,76,43,.1); border-radius:20px; background:rgba(255,255,255,.54); box-shadow:0 12px 30px rgba(74,61,39,.06),inset 0 1px 0 rgba(255,255,255,.9); }
+.bloodbank-overview .dash-section-title { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+.bloodbank-overview .dash-section-title > svg { width:19px; height:19px; color:#628878; flex:none; }
+.bloodbank-overview .dash-section-title h2 { margin:4px 0 5px; color:#403722; font-size:18px; letter-spacing:-.025em; }
+.bloodbank-overview .dash-section-title p:not(.dash-card-eyebrow) { margin:0; color:#887653; font-size:11px; line-height:1.5; }
+.bloodbank-overview .dash-card-eyebrow { margin:0; color:#8a7857; font-size:9px; font-weight:750; letter-spacing:.12em; }
+.bloodbank-metric-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.bloodbank-overview .dash-overview-metric { min-width:0; padding:16px; border:1px solid rgba(96,76,43,.1); border-radius:16px; background:rgba(255,255,255,.48); }
+.class-overview-chart { width:100%; height:224px; margin-top:14px; }
+.class-chart-legend { display:flex; align-items:center; gap:16px; margin:4px 0 7px; color:#766443; font-size:10px; }
+.class-chart-legend span,.class-attendance-key span { display:inline-flex; align-items:center; gap:7px; }
+.class-chart-legend i,.class-attendance-key i { width:8px; height:8px; border-radius:50%; background:#528b75; }
+.class-chart-legend i.is-absent,.class-attendance-key i.is-absent { background:#d98672; }
+.class-chart-legend small { margin-left:auto; color:#968765; font-size:10px; }
+.class-attendance-donut { position:relative; width:100%; height:202px; margin:12px auto 0; }
+.class-donut-center { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; pointer-events:none; }
+.class-donut-center strong { color:#3f624f; font-size:27px; letter-spacing:-.05em; }
+.class-donut-center span { margin-top:3px; color:#887653; font-size:10px; }
+.class-attendance-key { display:flex; justify-content:center; gap:24px; margin:0 0 10px; color:#766443; font-size:11px; }
+.class-attendance-key strong { color:#403722; margin-left:2px; }
+.class-shortage-card .dash-section-title { margin-bottom:15px; }
+.class-shortage-pill { flex:none; padding:7px 10px; border-radius:999px; background:#f8e8e5; color:#923a43; font-size:10px; font-weight:700; }
+.class-shortage-list { display:flex; flex-direction:column; }
+.class-shortage-student { display:flex; align-items:center; gap:11px; padding:12px 0; border-top:1px solid rgba(96,76,43,.09); }
+.class-student-avatar { display:grid; width:34px; height:34px; flex:none; place-items:center; border-radius:11px; background:#f2eadb; color:#705b39; font-size:10px; font-weight:750; }
+.class-shortage-student-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:4px; }
+.class-shortage-student-copy strong { color:#403722; font-size:11px; }
+.class-shortage-student-copy small { color:#887653; font-size:9px; }
+.class-shortage-rate { color:#a84950; font-size:13px; font-variant-numeric:tabular-nums; }
+.class-quick-actions .dash-section-title { margin-bottom:14px; }
+.class-quick-action-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 18px; }
+.class-quick-action-links .dash-text-action { min-width:0; justify-content:space-between; padding:10px 12px; border:1px solid rgba(96,76,43,.09); border-radius:12px; background:rgba(255,255,255,.42); text-align:left; }
+.bloodbank-overview .dash-text-action { color:#3e765f; font-size:11px; }
+.bloodbank-overview .dash-text-action svg { width:14px; height:14px; }
+@media (max-width:980px) { .bloodbank-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .bloodbank-overview-grid { grid-template-columns:1fr 1fr; } .class-attendance-trend { grid-column:1/-1; } }
+@media (max-width:640px) { .bloodbank-overview { padding:6px 14px 28px; } .bloodbank-overview-grid { grid-template-columns:1fr; gap:12px; } .class-attendance-trend { grid-column:auto; } .bloodbank-overview .dash-overview-card { padding:17px; } .class-quick-action-links { grid-template-columns:1fr; gap:6px; } .class-overview-chart { height:190px; } }
 @media (max-width:760px) { .attendance-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px) { .class-details-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .class-roster-table th,.class-roster-table td { padding:10px 9px; } }
 @media (max-width:480px) { .class-details-grid { grid-template-columns:1fr; } .class-roster-table { min-width:600px; } }
@@ -514,6 +553,11 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .student-overview-grid + .dash-alerts-card { margin-top:16px; }
 @media (max-width: 900px) { .dash-overview { padding:5px 0 28px; } .dash-overview-header { padding:22px; } .dash-metric-grid { gap:8px; } .dash-overview-metric { gap:9px; padding:13px 12px; } .dash-overview-metric strong { font-size:20px; } .dash-overview-metric small { line-height:1.35; } .dash-request-row { grid-template-columns:7px minmax(100px,1.3fr) 40px minmax(80px,.9fr) auto; gap:8px; } .student-overview-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .student-schedule-row { grid-template-columns:56px minmax(0,1fr); gap:8px; padding:8px 0; } .student-schedule-status { grid-column:2; justify-self:start; margin-top:-3px; } .student-activity-list { grid-template-columns:1fr; } }
 @media (max-width: 620px) { .dash-overview-header { align-items:flex-start; padding:19px; } .student-overview-grid { grid-template-columns:1fr; } .student-activity-card { grid-column:auto; } .student-attendance-summary strong { font-size:42px; } .dash-header-icon { width:42px; height:42px; flex-basis:42px; border-radius:14px; } .dash-metric-grid { grid-template-columns:1fr; } .dash-overview-metric { padding:12px 14px; } .dash-feature-grid { grid-template-columns:1fr; } .dash-donor-reminder { align-items:flex-start; flex-wrap:wrap; } .dash-donor-reminder > div { flex-basis:calc(100% - 55px); } .dash-donor-reminder > button { margin-left:47px; } .request-title { align-items:flex-start; } .dash-request-row { grid-template-columns:7px minmax(95px,1fr) 38px auto; gap:7px; padding:9px 0; } .dash-request-status { display:none; } .dash-row-action { padding:6px; } .dash-hospital-footer { justify-content:flex-start; } .dash-hospital-footer > span { margin-left:0; } .dash-stock-row { grid-template-columns:30px minmax(40px,1fr) 50px 50px; gap:7px; } .dash-alert-row { align-items:flex-start; } .dash-alert-row button { padding:7px; } .dash-sample-note { align-items:flex-start; line-height:1.5; } }
+
+.dash-overview.bloodbank-overview { width:min(100%,1260px); padding:12px clamp(16px,3.2vw,46px) 42px; }
+.bloodbank-overview .bloodbank-metric-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media (max-width:900px) { .bloodbank-overview .bloodbank-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:620px) { .dash-overview.bloodbank-overview { padding:6px 14px 28px; } .bloodbank-overview .bloodbank-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 .dashboard-profile-option.selected { border-color: rgba(122,85,49,.55); background: rgba(255,255,255,.72); box-shadow: 0 3px 9px rgba(74,58,33,.08); }
 .dashboard-profile-option:focus-visible { outline: 2px solid #765838; outline-offset: 2px; }
