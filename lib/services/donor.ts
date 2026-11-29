@@ -130,7 +130,7 @@ export async function saveDonorProfileService(input: {
     return { ok: false as const, message: 'Enter a valid date of birth.' }
   }
 
-  const photoDataUrl = typeof input.photoDataUrl === 'string' && input.photoDataUrl.length <= 700_000
+  const photoDataUrl = typeof input.photoDataUrl === 'string' && input.photoDataUrl.length <= 7_000_000
     ? input.photoDataUrl
     : undefined
 
