@@ -16,6 +16,7 @@ export const auth = betterAuth({
         : process.env.V0_RUNTIME_URL),
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     autoSignIn: true,
   },
   trustedOrigins: [

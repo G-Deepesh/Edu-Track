@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useMemo, useState, type FormEvent } from 'react'
 import ERPLiveSummary from '@/components/erp-live-summary'
 import PulseOverview from '@/components/pulse-overview'
@@ -391,7 +390,6 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
       <section className="content-area">
         <div className="brand-topbar" aria-label="EduTrack academic workspace">
           <div className="brand-pill"><img src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/EduTrack-xPQ3QCFzaQOuYRQJ3oZsGB8qPGvEdZ.jpeg" alt="EduTrack" /></div>
-          {previewMode && <Link className="setup-cta" href="/hod-setup">Set up your department</Link>}
         </div>
         <div className="dashboard-content">
           {liveDataEnabled && <ERPLiveSummary workspace={workspace} />}

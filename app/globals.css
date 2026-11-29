@@ -25,10 +25,6 @@
 .erp-auth-switch a:hover { text-decoration:underline; }
 .erp-auth-link-button { display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; text-decoration:none; }
 .erp-auth-link-button:hover { color:#fff; text-decoration:none; }
-.setup-cta { display:inline-flex; min-height:40px; align-items:center; justify-content:center; padding:0 16px; border:1px solid rgba(255,255,255,.55); border-radius:999px; background:rgba(255,255,255,.76); color:#51452f; font-size:13px; font-weight:700; text-decoration:none; transition:background .18s ease, transform .18s ease; }
-.setup-cta:hover { background:#fff; transform:translateY(-1px); }
-.setup-cta:focus-visible { outline:2px solid #a84950; outline-offset:3px; }
-@media (max-width:520px) { .setup-cta { min-height:36px; padding:0 11px; font-size:11px; } }
 .profile-account-name { margin:8px 0 0; color:#403722; font-size:13px; font-weight:750; }
 .profile-account-role { margin:4px 0 14px; color:#887653; font-size:11px; }
 .profile-signout-button { width:100%; padding:9px 11px; border:1px solid rgba(168,73,80,.2); border-radius:9px; background:rgba(168,73,80,.08); color:#8d3841; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }

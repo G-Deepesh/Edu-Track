@@ -391,7 +391,7 @@ export async function registerExistingErpAccount(input: { email: string; role: '
     throw new Error('Enter a valid registered email address and ERP role.')
   }
   const [account] = await db.select({ id: authUsers.id }).from(authUsers).where(eq(sql`lower(${authUsers.email})`, email)).limit(1)
-  if (!account) throw new Error('No EduTrack account uses that email yet. Ask the person to sign up, then link the registered account here.')
+  if (!account) throw new Error('No EduTrack account uses that email yet. Only existing accounts can be linked here.')
   const [existing] = await db.select({ role: erpMemberships.role, departmentId: erpMemberships.departmentId }).from(erpMemberships).where(eq(erpMemberships.userId, account.id)).limit(1)
   if (existing?.role === 'hod' || (existing?.departmentId && existing.departmentId !== membership.departmentId)) {
     throw new Error('That account is already assigned to another department or department administrator.')
