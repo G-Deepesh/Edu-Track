@@ -1,0 +1,118 @@
+import { pgTable, text, timestamp, uuid, integer, smallint, time, date } from 'drizzle-orm/pg-core'
+
+export const authUsers = pgTable('user', {
+  id: text('id').primaryKey(),
+})
+
+export const erpDepartments = pgTable('erp_departments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull(),
+  code: text('code').notNull(),
+  attendanceThreshold: integer('attendance_threshold').notNull().default(75),
+  academicYear: text('academic_year').notNull().default('2026-27'),
+  semester: text('semester').notNull().default('Semester 1'),
+  semesterStart: date('semester_start'),
+  semesterEnd: date('semester_end'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpMemberships = pgTable('erp_memberships', {
+  userId: text('user_id').primaryKey().references(() => authUsers.id, { onDelete: 'cascade' }),
+  role: text('role').notNull().default('student'),
+  departmentId: uuid('department_id').references(() => erpDepartments.id, { onDelete: 'set null' }),
+  studentNumber: text('student_number').unique(),
+  facultyNumber: text('faculty_number').unique(),
+  status: text('status').notNull().default('active'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpClasses = pgTable('erp_classes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  departmentId: uuid('department_id').notNull().references(() => erpDepartments.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  code: text('code').notNull(),
+  academicYear: text('academic_year').notNull().default('2026-27'),
+  semester: text('semester').notNull().default('Semester 1'),
+  classTeacherId: text('class_teacher_id').references(() => authUsers.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpSubjects = pgTable('erp_subjects', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  departmentId: uuid('department_id').notNull().references(() => erpDepartments.id, { onDelete: 'cascade' }),
+  code: text('code').notNull(),
+  name: text('name').notNull(),
+  credits: integer('credits').notNull().default(3),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpClassSubjects = pgTable('erp_class_subjects', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  classId: uuid('class_id').notNull().references(() => erpClasses.id, { onDelete: 'cascade' }),
+  subjectId: uuid('subject_id').notNull().references(() => erpSubjects.id, { onDelete: 'cascade' }),
+  facultyId: text('faculty_id').references(() => authUsers.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpEnrollments = pgTable('erp_enrollments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  classId: uuid('class_id').notNull().references(() => erpClasses.id, { onDelete: 'cascade' }),
+  studentId: text('student_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
+  status: text('status').notNull().default('active'),
+  enrolledAt: timestamp('enrolled_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpTimetableEntries = pgTable('erp_timetable_entries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  classSubjectId: uuid('class_subject_id').notNull().references(() => erpClassSubjects.id, { onDelete: 'cascade' }),
+  dayOfWeek: smallint('day_of_week').notNull(),
+  startsAt: time('starts_at').notNull(),
+  endsAt: time('ends_at').notNull(),
+  room: text('room').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpAttendanceSessions = pgTable('erp_attendance_sessions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  classSubjectId: uuid('class_subject_id').notNull().references(() => erpClassSubjects.id, { onDelete: 'cascade' }),
+  sessionDate: date('session_date').notNull(),
+  takenBy: text('taken_by').notNull().references(() => authUsers.id, { onDelete: 'restrict' }),
+  status: text('status').notNull().default('open'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpAttendanceRecords = pgTable('erp_attendance_records', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  sessionId: uuid('session_id').notNull().references(() => erpAttendanceSessions.id, { onDelete: 'cascade' }),
+  studentId: text('student_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
+  markedBy: text('marked_by').notNull().references(() => authUsers.id, { onDelete: 'restrict' }),
+  status: text('status').notNull(),
+  note: text('note').notNull().default(''),
+  markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpAcademicNotes = pgTable('erp_academic_notes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  departmentId: uuid('department_id').notNull().references(() => erpDepartments.id, { onDelete: 'cascade' }),
+  classSubjectId: uuid('class_subject_id').references(() => erpClassSubjects.id, { onDelete: 'set null' }),
+  authorId: text('author_id').notNull().references(() => authUsers.id, { onDelete: 'restrict' }),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  visibility: text('visibility').notNull().default('class'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const erpAnnouncements = pgTable('erp_announcements', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  departmentId: uuid('department_id').notNull().references(() => erpDepartments.id, { onDelete: 'cascade' }),
+  authorId: text('author_id').notNull().references(() => authUsers.id, { onDelete: 'restrict' }),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  publishedAt: timestamp('published_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})

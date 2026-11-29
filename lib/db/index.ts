@@ -5,6 +5,9 @@ import { drizzle as drizzlePg, type NodePgDatabase } from 'drizzle-orm/node-post
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite'
 import { Pool } from 'pg'
 import * as schema from './schema'
+import * as erpSchema from './erp-schema'
+
+const combinedSchema = { ...schema, ...erpSchema }
 
 const globalForDb = globalThis as unknown as {
   pulseSharePool?: Pool
@@ -40,9 +43,9 @@ function getPglite(): PGlite | null {
 export const pool = getPool()
 export const pglite = getPglite()
 
-export const db: NodePgDatabase<typeof schema> = useExternalPostgres
-  ? drizzlePg(pool!, { schema })
-  : (drizzlePglite(pglite!, { schema }) as unknown as NodePgDatabase<typeof schema>)
+export const db: NodePgDatabase<typeof combinedSchema> = useExternalPostgres
+  ? drizzlePg(pool!, { schema: combinedSchema })
+  : (drizzlePglite(pglite!, { schema: combinedSchema }) as unknown as NodePgDatabase<typeof combinedSchema>)
 
 export async function ensureSchemaReady() {
   if (useExternalPostgres) return
