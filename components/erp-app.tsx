@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type FormEvent } from 'react'
+import { authClient } from '@/lib/auth-client'
 import ERPLiveSummary from '@/components/erp-live-summary'
 import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
@@ -111,13 +112,6 @@ type AnalyticsTicket = (typeof initialAnalyticsTickets)[number]
 type DashboardProfileId = 'donor' | 'hospital' | 'bloodBank' | 'hod'
 type DashboardProfile = { name: string; occupation: string; textStyle: 'Modern' | 'Classic' | 'Friendly' }
 
-const dashboardProfileOptions = [
-  { id: 'donor', label: 'Student dashboard', icon: UserRound },
-  { id: 'hospital', label: 'Faculty dashboard', icon: Hospital },
-  { id: 'bloodBank', label: 'Class teacher dashboard', icon: BookOpen },
-  { id: 'hod', label: 'HOD Dashboard', icon: ClipboardCheck },
-] as const
-
 const initialDashboardProfiles: Record<DashboardProfileId, DashboardProfile> = {
   donor: { name: 'Alex Morgan', occupation: 'Student', textStyle: 'Modern' },
   hospital: { name: 'Avery Patel', occupation: 'Faculty member', textStyle: 'Modern' },
@@ -188,6 +182,13 @@ const roleToDashboard: Record<string, DashboardProfileId> = {
   hod: 'hod',
 }
 
+const roleLabels: Record<string, string> = {
+  student: 'Student',
+  faculty: 'Faculty member',
+  class_teacher: 'Class teacher',
+  hod: 'Head of Department',
+}
+
 type ERPWorkspaceData = {
   role: string
   classes: Array<{ id: string; name: string; code: string; academicYear: string; semester: string }>
@@ -203,18 +204,18 @@ export default function ERPApp({ initialRole, userName, workspace }: { initialRo
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(roleProfile)
-  const [dashboardProfiles, setDashboardProfiles] = useState(() => ({
-    ...initialDashboardProfiles,
-    [roleProfile]: { ...initialDashboardProfiles[roleProfile], name: userName },
-  }))
-  const activeProfile = dashboardProfiles[selectedProfile]
+  const activeProfile = selectedProfile === roleProfile
+    ? { ...initialDashboardProfiles[roleProfile], name: userName }
+    : initialDashboardProfiles[selectedProfile]
+  const roleLabel = roleLabels[initialRole] ?? 'Academic member'
   const selectedDashboardSection = dashboardSections[selectedProfile]
   const activeFeature = selectedDashboardSection.items.find((item) => item.label === active || item.children?.some((child) => child.label === active))
   const activeSubfeature = activeFeature?.children?.find((child) => child.label === activeSubfeatureLabel) ?? activeFeature?.children?.find((child) => child.label === active)
-  const relatedDestinations = relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []
+  const relatedDestinations = (relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []).filter((destination) => destination.profile === roleProfile)
   const isDashboardFeature = Boolean(activeFeature)
   const navigateToDashboardFeature = (destination: DashboardDestination) => {
-    setSelectedProfile(destination.profile)
+    if (destination.profile !== roleProfile) return
+    setSelectedProfile(roleProfile)
     setActive(destination.label)
     setActiveSubfeatureLabel(null)
     setSidebarOpen(false)
@@ -332,24 +333,10 @@ export default function ERPApp({ initialRole, userName, workspace }: { initialRo
           <div className="workspace-copy"><strong>{activeProfile.name}</strong><span>{activeProfile.occupation}</span></div><ChevronDown className={profileOpen ? 'profile-chevron-open' : ''} />
         </button>
         {profileOpen && <div className="profile-settings glass-panel">
-          <p className="profile-settings-title">Choose dashboard</p>
-          <div className="dashboard-profile-list" role="group" aria-label="Dashboard profiles">
-            {dashboardProfileOptions.map((profile) => {
-              const ProfileIcon = profile.icon
-              const profileData = dashboardProfiles[profile.id]
-              return (
-                <button type="button" key={profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} aria-pressed={selectedProfile === profile.id} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null); setProfileOpen(false) }}>
-                  <span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span>
-                  <span><strong>{profile.label}</strong><small>{profileData.occupation}</small></span>
-                  {selectedProfile === profile.id && <Check aria-label="Selected" />}
-                </button>
-              )
-            })}
-          </div>
-          <p className="profile-settings-title">Profile settings</p>
-          <label>Name<input value={activeProfile.name} onChange={(event) => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], name: event.target.value } }))} /></label>
-          <label>Occupation<input value={activeProfile.occupation} onChange={(event) => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], occupation: event.target.value } }))} /></label>
-          <fieldset><legend>Text style</legend><div className="text-style-options">{(['Modern', 'Classic', 'Friendly'] as const).map((style) => <button type="button" key={style} className={activeProfile.textStyle === style ? 'selected' : ''} onClick={() => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], textStyle: style } }))}>{style}</button>)}</div></fieldset>
+          <p className="profile-settings-title">Signed in</p>
+          <p className="profile-account-name">{userName}</p>
+          <p className="profile-account-role">{roleLabel}</p>
+          <button type="button" className="profile-signout-button" onClick={async () => { await authClient.signOut(); window.location.assign('/sign-in') }}>Sign out</button>
         </div>}
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <NavGroup title="Main" items={mainItems.map((item) => item.label === 'Inbox' ? { ...item, badge: String(analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90).length) } : item)} active={active} onSelect={selectItem} />
@@ -366,7 +353,7 @@ export default function ERPApp({ initialRole, userName, workspace }: { initialRo
           <div className="brand-pill"><span>EduTrack</span></div>
         </div>
         <div className="dashboard-content">
-          {selectedProfile === roleProfile && <ERPLiveSummary workspace={workspace} />}
+          <ERPLiveSummary workspace={workspace} />
           {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onSelectSubfeature={setActiveSubfeatureLabel} onDonorNameChange={() => undefined} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
           <section className="hero-card glass-panel">
             <div className="hero-copy">
