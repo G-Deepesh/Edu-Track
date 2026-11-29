@@ -1,6 +1,7 @@
 'use client'
 
-import { BadgeCheck, BriefcaseBusiness, UserRoundCog } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { BadgeCheck, BriefcaseBusiness, CalendarDays, Save, UserRoundCog } from 'lucide-react'
 import styles from './hod-user-management.module.css'
 
 const facultyAccounts = [
@@ -17,6 +18,18 @@ const classTeacherRoles = [
 ]
 
 export default function HodUserManagement() {
+  const [attendanceThreshold, setAttendanceThreshold] = useState('80')
+  const [academicYear, setAcademicYear] = useState('2025–26')
+  const [semester, setSemester] = useState('Semester 1')
+  const [semesterStart, setSemesterStart] = useState('2025-08-25')
+  const [semesterEnd, setSemesterEnd] = useState('2025-12-19')
+  const [saved, setSaved] = useState(false)
+
+  function saveSettings(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaved(true)
+  }
+
   return (
     <section className={`pulse-overview dashboard-feature-view ${styles.users}`} aria-labelledby="hod-user-management-title">
       <header className="pulse-overview-heading">
@@ -67,6 +80,45 @@ export default function HodUserManagement() {
             </div>
           </article>)}
         </div>
+      </section>
+
+      <section className={`pulse-panel ${styles.panel}`} aria-labelledby="department-settings-title">
+        <div className="pulse-section-heading">
+          <div><p className="pulse-kicker">DEPARTMENT CONFIGURATION</p><h2 id="department-settings-title">Settings</h2><p>Set the attendance review threshold and configure the active academic period.</p></div>
+          <span className={styles.count}>Department-wide</span>
+        </div>
+        <form className={styles.settingsForm} onSubmit={saveSettings} onChange={() => setSaved(false)}>
+          <div className={styles.settingsFields}>
+            <label className={styles.field} htmlFor="attendance-threshold">
+              <span>Attendance threshold</span>
+              <span className={styles.inputWithUnit}><input id="attendance-threshold" name="attendanceThreshold" type="number" min="1" max="100" value={attendanceThreshold} onChange={(event) => setAttendanceThreshold(event.target.value)} required /><span>%</span></span>
+              <small>Students below this rate are flagged for review.</small>
+            </label>
+            <label className={styles.field} htmlFor="academic-year">
+              <span>Academic year</span>
+              <select id="academic-year" name="academicYear" value={academicYear} onChange={(event) => setAcademicYear(event.target.value)}>
+                <option value="2025–26">2025–26</option><option value="2026–27">2026–27</option><option value="2027–28">2027–28</option>
+              </select>
+              <small>Year used for department reporting.</small>
+            </label>
+            <label className={styles.field} htmlFor="semester">
+              <span>Semester</span>
+              <select id="semester" name="semester" value={semester} onChange={(event) => setSemester(event.target.value)}>
+                <option>Semester 1</option><option>Semester 2</option><option>Summer term</option>
+              </select>
+              <small>Current semester for attendance and academic records.</small>
+            </label>
+          </div>
+          <fieldset className={styles.semesterDates}>
+            <legend><CalendarDays aria-hidden="true" /> Semester configuration</legend>
+            <label className={styles.field} htmlFor="semester-start"><span>Start date</span><input id="semester-start" name="semesterStart" type="date" value={semesterStart} onChange={(event) => setSemesterStart(event.target.value)} required /></label>
+            <label className={styles.field} htmlFor="semester-end"><span>End date</span><input id="semester-end" name="semesterEnd" type="date" value={semesterEnd} onChange={(event) => setSemesterEnd(event.target.value)} required /></label>
+          </fieldset>
+          <div className={styles.formActions}>
+            <p className={styles.settingsNote}>These sample settings are held in this preview only and are not saved to institutional records.</p>
+            <div className={styles.saveActions}>{saved && <span role="status" className={styles.savedMessage}>Settings updated in this preview.</span>}<button type="submit" className={styles.saveButton}><Save aria-hidden="true" />Save settings</button></div>
+          </div>
+        </form>
       </section>
     </section>
   )
