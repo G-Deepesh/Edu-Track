@@ -11,7 +11,6 @@ import {
   ClipboardCheck,
   Clock3,
   FileImage,
-  ShieldCheck,
   TriangleAlert,
   Users,
   X,
@@ -59,7 +58,6 @@ export default function FacultyAttendanceWorkspace({
   const [phase, setPhase] = useState<Phase>('setup')
   const [selectedClassId, setSelectedClassId] = useState(assignedClasses[0].id)
   const [roster, setRoster] = useState(createDemoRoster)
-  const [consentVerified, setConsentVerified] = useState(false)
   const [images, setImages] = useState<CapturePreview[]>([])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'unmarked' | 'present' | 'absent'>('all')
@@ -128,7 +126,6 @@ export default function FacultyAttendanceWorkspace({
     imageUrls.current = []
     setImages([])
     setRoster(createDemoRoster())
-    setConsentVerified(false)
     setSearch('')
     setFilter('all')
     setConfirming(false)
@@ -213,8 +210,6 @@ export default function FacultyAttendanceWorkspace({
             classInfo={classInfo}
             images={images}
             notice={notice}
-            consentVerified={consentVerified}
-            onConsentChange={setConsentVerified}
             onCapture={handleCapture}
             onRemove={removeImage}
             onContinue={openReview}
@@ -222,6 +217,7 @@ export default function FacultyAttendanceWorkspace({
           />}
           {phase === 'review' && <ReviewStep
             classInfo={classInfo}
+            images={images}
             roster={roster}
             filteredRoster={filteredRoster}
             presentCount={presentCount}
@@ -269,9 +265,9 @@ function SetupStep({ selectedClassId, onClassChange, onStart }: { selectedClassI
         <div className={styles.scheduleList}>{assignedClasses.map((item) => <div className={styles.scheduleRow} key={item.id}><span className={styles.scheduleTime}>{item.time}</span><span className={styles.scheduleInfo}><strong>{item.subject} · {item.section}</strong><small>{item.room}</small></span><span className={item.id === selectedClassId ? styles.scheduleCurrent : styles.scheduleDot} aria-label={item.id === selectedClassId ? 'Selected class' : undefined} /></div>)}</div>
       </section>
       <section className={`${styles.card} ${styles.modelCard}`} aria-labelledby="model-status-title">
-        <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>RECOGNITION</p><h2 id="model-status-title">On-device model</h2></div><span className={styles.iconBubble}><ShieldCheck aria-hidden="true" /></span></div>
-        <span className={styles.statusPill}><span /> Not configured</span>
-        <p>No facial matching runs in this prototype. Image capture is local-only, and the roster review below is entered by faculty.</p>
+        <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>ATTENDANCE METHOD</p><h2 id="model-status-title">Manual review</h2></div><span className={styles.iconBubble}><ClipboardCheck aria-hidden="true" /></span></div>
+        <span className={styles.statusPill}><span /> Faculty controlled</span>
+        <p>Photos are reference material. Faculty review and mark every attendance decision; no recognition is performed.</p>
       </section>
     </aside>
   </div>
@@ -281,8 +277,6 @@ function CaptureStep({
   classInfo,
   images,
   notice,
-  consentVerified,
-  onConsentChange,
   onCapture,
   onRemove,
   onContinue,
@@ -291,8 +285,6 @@ function CaptureStep({
   classInfo: (typeof assignedClasses)[number]
   images: CapturePreview[]
   notice: string
-  consentVerified: boolean
-  onConsentChange: (value: boolean) => void
   onCapture: (event: ChangeEvent<HTMLInputElement>) => void
   onRemove: (image: CapturePreview) => void
   onContinue: () => void
@@ -300,32 +292,31 @@ function CaptureStep({
 }) {
   return <div className={styles.twoColumn}>
     <section className={styles.card} aria-labelledby="capture-title">
-      <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>STEP 2 · {classInfo.subject.toUpperCase()}</p><h2 id="capture-title">Capture classroom images</h2><p>Choose a photo from your device or use its camera. Images are only previewed in memory here.</p></div><span className={styles.iconBubble}><Camera aria-hidden="true" /></span></div>
+      <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>STEP 2 · {classInfo.subject.toUpperCase()}</p><h2 id="capture-title">Take classroom photos</h2><p>Open your device camera, take one or more photos, then continue to review the roster manually.</p></div><span className={styles.iconBubble}><Camera aria-hidden="true" /></span></div>
       <div className={styles.captureDrop}>
         <span className={styles.captureIcon}><FileImage aria-hidden="true" /></span>
         <strong>{images.length ? `${images.length} image${images.length === 1 ? '' : 's'} selected` : 'No classroom images added'}</strong>
-        <span>Up to 5 images · image files only · not uploaded</span>
+        <span>Take up to 5 photos · images stay on this device in this prototype</span>
         <input id="classroom-image-capture" className={styles.visuallyHidden} type="file" accept="image/*" capture="environment" multiple onChange={onCapture} aria-describedby="capture-help" />
-        <label className={styles.secondaryButton} htmlFor="classroom-image-capture"><Camera aria-hidden="true" /> Choose or capture images</label>
-        <small id="capture-help">On a mobile device, your browser may offer the camera or photo library.</small>
+        <label className={styles.secondaryButton} htmlFor="classroom-image-capture"><Camera aria-hidden="true" /> Open camera / take photo</label>
+        <small id="capture-help">Your browser opens its camera when supported. You can also select photos from your device.</small>
       </div>
       {images.length > 0 && <div className={styles.imageGrid} aria-label="Local image previews">{images.map((image) => <figure className={styles.imagePreview} key={image.id}><img src={image.url} alt={`Local-only preview of ${image.name}`} /><figcaption><span title={image.name}>{image.name}</span><button type="button" onClick={() => onRemove(image)} aria-label={`Remove ${image.name}`}><X aria-hidden="true" /></button></figcaption></figure>)}</div>}
       {notice && <p className={styles.liveNotice} role="status" aria-live="polite">{notice}</p>}
     </section>
     <aside className={styles.sideColumn}>
-      <section className={styles.consentCard} aria-labelledby="consent-title">
-        <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>REQUIRED CHECK</p><h2 id="consent-title">Consent and approval</h2></div><ShieldCheck className={styles.headingIcon} aria-hidden="true" /></div>
-        <p>Before collecting classroom images, verify that your institution has approved the workflow and that required student or guardian consent is documented.</p>
-        <label className={styles.consentLabel}><input type="checkbox" checked={consentVerified} onChange={(event) => onConsentChange(event.target.checked)} /><span>I have verified institutional approval and documented consent for this prototype capture.</span></label>
-        <div className={styles.noUploadNote}><TriangleAlert aria-hidden="true" /><span>This prototype does not analyze faces. Captured previews are not uploaded and are cleared when you leave or reload.</span></div>
+      <section className={styles.card} aria-labelledby="manual-review-next-title">
+        <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>NEXT STEP</p><h2 id="manual-review-next-title">Manual roster review</h2></div><ClipboardCheck className={styles.headingIcon} aria-hidden="true" /></div>
+        <p className={styles.captureGuidance}>Photos are reference material only. You will mark each student present, absent, or excused yourself.</p>
+        <div className={styles.stepActions}><button type="button" className={styles.textButton} onClick={onBack}>Back to class</button><button type="button" className={styles.primaryButton} onClick={onContinue} disabled={!images.length}>Continue to manual review <ChevronRight aria-hidden="true" /></button></div>
       </section>
-      <div className={styles.stepActions}><button type="button" className={styles.textButton} onClick={onBack}>Back to class</button><button type="button" className={styles.primaryButton} onClick={onContinue} disabled={!consentVerified}>Continue to manual review <ChevronRight aria-hidden="true" /></button></div>
     </aside>
   </div>
 }
 
 function ReviewStep({
   classInfo,
+  images,
   roster,
   filteredRoster,
   presentCount,
@@ -344,6 +335,7 @@ function ReviewStep({
   onCancelConfirm,
 }: {
   classInfo: (typeof assignedClasses)[number]
+  images: CapturePreview[]
   roster: DemoStudent[]
   filteredRoster: DemoStudent[]
   presentCount: number
@@ -364,9 +356,9 @@ function ReviewStep({
   const unmarkedCount = roster.length - markedCount
   return <div className={styles.reviewLayout}>
     <section className={styles.card} aria-labelledby="review-title">
-      <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>STEP 3 · {classInfo.section}</p><h2 id="review-title">Review attendance decisions</h2><p>Manually confirm each student. Recognition was not run.</p></div><span className={styles.iconBubble}><ClipboardCheck aria-hidden="true" /></span></div>
-      <div className={styles.recognitionNotice} role="status"><TriangleAlert aria-hidden="true" /><div><strong>Face matching is unavailable in this prototype.</strong><span>No students are labeled recognized or unrecognized. The rows below are a generic demo roster for manual review only.</span></div></div>
-      <div className={styles.recognitionCounts} aria-label="Recognition output status"><div><span>Recognized</span><strong>Not run</strong></div><div><span>Unrecognized</span><strong>Not run</strong></div><div><span>Manual decisions</span><strong>{markedCount} of {roster.length}</strong></div></div>
+      <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>STEP 3 · {classInfo.section}</p><h2 id="review-title">Manual attendance review</h2><p>Use the classroom photos as reference and mark each student yourself.</p></div><span className={styles.iconBubble}><ClipboardCheck aria-hidden="true" /></span></div>
+      {images.length > 0 && <div className={styles.reviewPhotos} aria-label="Captured classroom photos">{images.map((image) => <figure key={image.id}><img src={image.url} alt={`Captured classroom reference: ${image.name}`} /><figcaption>{image.name}</figcaption></figure>)}</div>}
+      <div className={styles.recognitionCounts} aria-label="Manual review progress"><div><span>Photos added</span><strong>{images.length}</strong></div><div><span>Students marked</span><strong>{markedCount} of {roster.length}</strong></div><div><span>Still to review</span><strong>{roster.length - markedCount}</strong></div></div>
       <div className={styles.rosterToolbar}>
         <label className={styles.searchBox}><span className={styles.visuallyHidden}>Search demo roster</span><input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search student ID or name" /></label>
         <div className={styles.filterGroup} role="group" aria-label="Filter roster">
