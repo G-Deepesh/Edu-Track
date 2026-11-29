@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, Mail, MapPin, Phone, Save, UserRound } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
@@ -80,37 +80,85 @@ function Panel({ title, eyebrow, children, className = '' }: { title: string; ey
   return <section className={`student-panel ${className}`}><div className="student-section-heading"><div><p>{eyebrow}</p><h2>{title}</h2></div></div>{children}</section>
 }
 
+type StudentProfileData = {
+  fullName: string
+  age: string
+  gender: string
+  email: string
+  phone: string
+  department: string
+  semester: string
+  program: string
+  campus: string
+  emailUpdates: boolean
+  shortageAlerts: boolean
+  profileVisible: boolean
+  studentId: string
+}
+
+const studentProfileStorageKey = 'pulse-share-student-profile'
+const defaultStudentProfile: Omit<StudentProfileData, 'fullName' | 'studentId'> = {
+  age: '20', gender: 'Prefer not to say', email: 'alex.morgan@student.edu', phone: '+1 (555) 014-0186',
+  department: 'Computer Science', semester: 'Semester 4', program: 'Bachelor of Science', campus: 'North Campus',
+  emailUpdates: true, shortageAlerts: true, profileVisible: false,
+}
+
 function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (name: string) => void }) {
-  const [fullName, setFullName] = useState(name)
+  const [profile, setProfile] = useState<StudentProfileData>({ ...defaultStudentProfile, fullName: name, studentId: '' })
   const [notice, setNotice] = useState('')
-  const [settings, setSettings] = useState({ email: true, shortage: true, profileVisible: false })
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(studentProfileStorageKey)
+      const savedProfile = saved ? JSON.parse(saved) as Partial<StudentProfileData> : {}
+      const studentId = savedProfile.studentId || `STU-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
+      const fullName = savedProfile.fullName || name
+      setProfile((current) => ({ ...current, ...savedProfile, fullName, studentId }))
+      if (!savedProfile.studentId) sessionStorage.setItem(studentProfileStorageKey, JSON.stringify({ ...defaultStudentProfile, ...savedProfile, fullName, studentId }))
+      if (savedProfile.fullName) onNameChange(savedProfile.fullName)
+    } catch {
+      setProfile((current) => ({ ...current, studentId: `STU-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}` }))
+    }
+  }, [name])
+
+  const updateProfile = <K extends keyof StudentProfileData>(key: K, value: StudentProfileData[K]) => {
+    setProfile((current) => ({ ...current, [key]: value }))
+    setNotice('')
+  }
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onNameChange(fullName)
-    setNotice('Student profile settings saved for this session.')
+    onNameChange(profile.fullName)
+    try {
+      sessionStorage.setItem(studentProfileStorageKey, JSON.stringify(profile))
+      setNotice('Student profile saved for this browser session.')
+    } catch {
+      setNotice('Your profile is updated, but this browser could not save session data.')
+    }
   }
+
   return <section className="pulse-overview student-dashboard-view" aria-label="Student profile details">
     <SectionHeader eyebrow="STUDENT PROFILE" title="My profile" detail="Keep your personal details and academic information up to date." />
     <form className="student-profile-layout" onSubmit={submit}>
-      <aside className="student-panel student-profile-summary"><span className="student-avatar"><UserRound aria-hidden="true" /></span><h2>{fullName || 'Student name'}</h2><p>Student · Department of Computer Science</p><span className="student-status"><Check aria-hidden="true" /> Active student</span><div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>STU-2024-0186</small></span></div></aside>
+      <aside className="student-panel student-profile-summary"><span className="student-avatar"><UserRound aria-hidden="true" /></span><h2>{profile.fullName || 'Student name'}</h2><p>Student · {profile.department}</p><span className="student-status"><Check aria-hidden="true" /> Active student</span><div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>{profile.studentId || 'Generating ID…'}</small></span></div></aside>
       <div className="student-profile-fields">
         <Panel title="Personal details" eyebrow="YOUR INFORMATION"><div className="student-form-grid">
-          <label>Full name<input autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
-          <label>Age<input type="number" min="1" max="120" defaultValue="20" /></label>
-          <label>Gender<select defaultValue="Male"><option>Male</option><option>Female</option><option>Non-binary</option><option>Prefer not to say</option></select></label>
-          <label>Email address<span className="student-input-with-icon"><Mail aria-hidden="true" /><input type="email" autoComplete="email" defaultValue="alex.morgan@student.edu" /></span></label>
-          <label>Phone number<span className="student-input-with-icon"><Phone aria-hidden="true" /><input type="tel" autoComplete="tel" defaultValue="+1 (555) 014-0186" /></span></label>
+          <label>Full name<input autoComplete="name" required value={profile.fullName} onChange={(event) => updateProfile('fullName', event.target.value)} /></label>
+          <label>Age<input type="number" min="1" max="120" value={profile.age} onChange={(event) => updateProfile('age', event.target.value)} /></label>
+          <label>Gender<select value={profile.gender} onChange={(event) => updateProfile('gender', event.target.value)}><option>Male</option><option>Female</option><option>Non-binary</option><option>Prefer not to say</option></select></label>
+          <label>Email address<span className="student-input-with-icon"><Mail aria-hidden="true" /><input type="email" autoComplete="email" value={profile.email} onChange={(event) => updateProfile('email', event.target.value)} /></span></label>
+          <label>Phone number<span className="student-input-with-icon"><Phone aria-hidden="true" /><input type="tel" autoComplete="tel" value={profile.phone} onChange={(event) => updateProfile('phone', event.target.value)} /></span></label>
         </div></Panel>
         <Panel title="Academic details" eyebrow="YOUR STUDIES"><div className="student-form-grid">
-          <label>Department<select defaultValue="Computer Science"><option>Computer Science</option><option>Biology</option><option>Business</option><option>Engineering</option><option>Arts and Humanities</option></select></label>
-          <label>Semester<select defaultValue="Semester 4">{Array.from({ length: 8 }, (_, index) => <option key={index}>Semester {index + 1}</option>)}</select></label>
-          <label>Program<input defaultValue="Bachelor of Science" /></label>
-          <label>Campus<input defaultValue="North Campus" /></label>
+          <label>Department<select value={profile.department} onChange={(event) => updateProfile('department', event.target.value)}><option>Computer Science</option><option>Biology</option><option>Business</option><option>Engineering</option><option>Arts and Humanities</option></select></label>
+          <label>Semester<select value={profile.semester} onChange={(event) => updateProfile('semester', event.target.value)}>{Array.from({ length: 8 }, (_, index) => <option key={index}>Semester {index + 1}</option>)}</select></label>
+          <label>Program<input value={profile.program} onChange={(event) => updateProfile('program', event.target.value)} /></label>
+          <label>Campus<input value={profile.campus} onChange={(event) => updateProfile('campus', event.target.value)} /></label>
         </div></Panel>
         <Panel title="Profile settings" eyebrow="PREFERENCES"><div className="student-settings-list">
-          <label><span><strong>Email updates</strong><small>Receive important academic notices by email.</small></span><input type="checkbox" checked={settings.email} onChange={(event) => setSettings((current) => ({ ...current, email: event.target.checked }))} /></label>
-          <label><span><strong>Shortage alerts</strong><small>Get notified when attendance needs attention.</small></span><input type="checkbox" checked={settings.shortage} onChange={(event) => setSettings((current) => ({ ...current, shortage: event.target.checked }))} /></label>
-          <label><span><strong>Show profile to classmates</strong><small>Allow classmates to see your name and program.</small></span><input type="checkbox" checked={settings.profileVisible} onChange={(event) => setSettings((current) => ({ ...current, profileVisible: event.target.checked }))} /></label>
+          <label><span><strong>Email updates</strong><small>Receive important academic notices by email.</small></span><input type="checkbox" checked={profile.emailUpdates} onChange={(event) => updateProfile('emailUpdates', event.target.checked)} /></label>
+          <label><span><strong>Shortage alerts</strong><small>Get notified when attendance needs attention.</small></span><input type="checkbox" checked={profile.shortageAlerts} onChange={(event) => updateProfile('shortageAlerts', event.target.checked)} /></label>
+          <label><span><strong>Show profile to classmates</strong><small>Allow classmates to see your name and program.</small></span><input type="checkbox" checked={profile.profileVisible} onChange={(event) => updateProfile('profileVisible', event.target.checked)} /></label>
         </div></Panel>
         <div className="student-save-row"><p role="status">{notice}</p><button className="student-save-button" type="submit"><Save aria-hidden="true" /> Save profile</button></div>
       </div>
