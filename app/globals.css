@@ -965,7 +965,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .hospital-alert-state { display: inline-flex; margin-top: 8px; color: #87949a; font-size: 8px; font-weight: 750; }
 .hospital-alert-state.enabled { color: #347d68; }
 
-.related-workflows { margin-top: 18px; padding: 20px; border: 1px solid rgba(255,255,255,.82); border-radius: 22px; background: rgba(255,255,255,.76); box-shadow: 0 13px 34px rgba(48,62,70,.07), inset 0 1px 0 rgba(255,255,255,.85); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.related-workflows { margin: 18px clamp(12px, 2vw, 24px) 0; padding: 20px; border: 1px solid rgba(255,255,255,.82); border-radius: 22px; background: rgba(255,255,255,.76); box-shadow: 0 13px 34px rgba(48,62,70,.07), inset 0 1px 0 rgba(255,255,255,.85); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .related-workflows-heading { margin-bottom: 15px; }
 .related-workflows-heading .pulse-kicker { margin: 0 0 7px; }
 .related-workflows-heading h2 { margin: 0; color: #284456; font-size: 17px; letter-spacing: -.02em; }
