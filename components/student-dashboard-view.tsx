@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, Mail, MapPin, Phone, Save, UserRound } from 'lucide-react'
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, ImagePlus, Mail, MapPin, Phone, Save, UserRound, X } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
 
@@ -93,12 +93,13 @@ type StudentProfileData = {
   emailUpdates: boolean
   shortageAlerts: boolean
   profileVisible: boolean
+  profileImage: string
   studentId: string
 }
 
 const studentProfileStorageKey = 'pulse-share-student-profile'
 const defaultStudentProfile: Omit<StudentProfileData, 'fullName' | 'studentId'> = {
-  age: '20', gender: 'Prefer not to say', email: 'alex.morgan@student.edu', phone: '+1 (555) 014-0186',
+  age: '20', gender: 'Prefer not to say', email: 'alex.morgan@student.edu', phone: '+1 (555) 014-0186', profileImage: '',
   department: 'Computer Science', semester: 'Semester 4', program: 'Bachelor of Science', campus: 'North Campus',
   emailUpdates: true, shortageAlerts: true, profileVisible: false,
 }
@@ -111,19 +112,46 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
     try {
       const saved = sessionStorage.getItem(studentProfileStorageKey)
       const savedProfile = saved ? JSON.parse(saved) as Partial<StudentProfileData> : {}
-      const studentId = savedProfile.studentId || `STU-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
+      const storedStudentId = savedProfile.studentId ?? ''
+      const studentId = /^STU-\d{4}-[A-Z0-9]{6}$/.test(storedStudentId) ? '' : storedStudentId
       const fullName = savedProfile.fullName || name
       setProfile((current) => ({ ...current, ...savedProfile, fullName, studentId }))
-      if (!savedProfile.studentId) sessionStorage.setItem(studentProfileStorageKey, JSON.stringify({ ...defaultStudentProfile, ...savedProfile, fullName, studentId }))
+      if (saved && studentId !== storedStudentId) {
+        sessionStorage.setItem(studentProfileStorageKey, JSON.stringify({ ...defaultStudentProfile, ...savedProfile, fullName, studentId }))
+      }
       if (savedProfile.fullName) onNameChange(savedProfile.fullName)
     } catch {
-      setProfile((current) => ({ ...current, studentId: `STU-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}` }))
+      setProfile((current) => ({ ...current, studentId: '' }))
     }
   }, [name])
 
   const updateProfile = <K extends keyof StudentProfileData>(key: K, value: StudentProfileData[K]) => {
     setProfile((current) => ({ ...current, [key]: value }))
     setNotice('')
+  }
+
+  const handleProfileImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setNotice('Choose an image file to update the profile photo.')
+      return
+    }
+    if (file.size > 1_500_000) {
+      setNotice('Choose an image smaller than 1.5 MB.')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setProfile((current) => ({ ...current, profileImage: reader.result as string }))
+        setNotice('Photo added. Save profile to keep it for this browser session.')
+      }
+    }
+    reader.onerror = () => setNotice('Could not read that image. Please try another file.')
+    reader.readAsDataURL(file)
   }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -140,7 +168,17 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
   return <section className="pulse-overview student-dashboard-view" aria-label="Student profile details">
     <SectionHeader eyebrow="STUDENT PROFILE" title="My profile" detail="Keep your personal details and academic information up to date." />
     <form className="student-profile-layout" onSubmit={submit}>
-      <aside className="student-panel student-profile-summary"><span className="student-avatar"><UserRound aria-hidden="true" /></span><h2>{profile.fullName || 'Student name'}</h2><p>Student · {profile.department}</p><span className="student-status"><Check aria-hidden="true" /> Active student</span><div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>{profile.studentId || 'Generating ID…'}</small></span></div></aside>
+      <aside className="student-panel student-profile-summary">
+        <div className="student-avatar-tools">
+          <span className="student-avatar">{profile.profileImage ? <img src={profile.profileImage} alt={`${profile.fullName || 'Student'} profile`} /> : <UserRound aria-hidden="true" />}</span>
+          <div className="student-avatar-actions">
+            <label className="student-avatar-upload"><ImagePlus aria-hidden="true" /> Add photo<input className="sr-only" type="file" accept="image/*" onChange={handleProfileImageChange} /></label>
+            {profile.profileImage && <button className="student-avatar-remove" type="button" onClick={() => updateProfile('profileImage', '')}><X aria-hidden="true" /> Remove</button>}
+          </div>
+        </div>
+        <h2>{profile.fullName || 'Student name'}</h2><p>Student · {profile.department}</p><span className="student-status"><Check aria-hidden="true" /> Active student</span>
+        <div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>{profile.studentId || 'Not provided'}</small></span></div>
+      </aside>
       <div className="student-profile-fields">
         <Panel title="Personal details" eyebrow="YOUR INFORMATION"><div className="student-form-grid">
           <label>Full name<input autoComplete="name" required value={profile.fullName} onChange={(event) => updateProfile('fullName', event.target.value)} /></label>
@@ -148,6 +186,7 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
           <label>Gender<select value={profile.gender} onChange={(event) => updateProfile('gender', event.target.value)}><option>Male</option><option>Female</option><option>Non-binary</option><option>Prefer not to say</option></select></label>
           <label>Email address<span className="student-input-with-icon"><Mail aria-hidden="true" /><input type="email" autoComplete="email" value={profile.email} onChange={(event) => updateProfile('email', event.target.value)} /></span></label>
           <label>Phone number<span className="student-input-with-icon"><Phone aria-hidden="true" /><input type="tel" autoComplete="tel" value={profile.phone} onChange={(event) => updateProfile('phone', event.target.value)} /></span></label>
+          <label>Student ID<input autoComplete="off" maxLength={32} placeholder="Enter your student ID" value={profile.studentId} onChange={(event) => updateProfile('studentId', event.target.value)} /></label>
         </div></Panel>
         <Panel title="Academic details" eyebrow="YOUR STUDIES"><div className="student-form-grid">
           <label>Department<select value={profile.department} onChange={(event) => updateProfile('department', event.target.value)}><option>Computer Science</option><option>Biology</option><option>Business</option><option>Engineering</option><option>Arts and Humanities</option></select></label>
