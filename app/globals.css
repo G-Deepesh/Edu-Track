@@ -570,6 +570,13 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .profile-settings input { width: 100%; border: 1px solid rgba(255,255,255,.7); border-radius: 10px; padding: 8px 9px; outline: none; background: rgba(255,255,255,.48); color: #46536b; font-size: 11px; }
 .profile-settings fieldset { border: 0; padding: 0; margin: 0; }
 .text-style-options { display: flex; gap: 5px; margin-top: 7px; }
+
+.app-shell.pulse-shell .dash-overview .dash-overview-card,
+.app-shell.pulse-shell .dash-overview .dash-overview-metric,
+.app-shell.pulse-shell .dash-overview .dash-overview-header {
+  border: 1.5px solid #000;
+}
+
 .text-style-options button { flex: 1; border: 1px solid rgba(255,255,255,.65); border-radius: 9px; padding: 7px 4px; background: rgba(255,255,255,.25); color: #7b8799; font-size: 10px; cursor: pointer; }
 .text-style-options button.selected { background: rgba(255,255,255,.78); color: #4d5de2; box-shadow: 0 4px 10px rgba(92,104,146,.1); }
 .brand-topbar { position: relative; display: flex; justify-content: center; align-items: center; min-height: 132px; padding: 10px 0 42px; }
