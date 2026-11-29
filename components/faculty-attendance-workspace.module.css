@@ -41,7 +41,7 @@
 .currentStep > span { border-color: #5f8066; background: #5f8066; color: #fff; box-shadow: 0 0 0 4px rgba(95, 128, 102, .11); }
 .doneStep { color: #63836b; }
 .doneStep > span { border-color: #dce9dc; background: #e9f2e7; color: #50785b; }
-.twoColumn { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(275px, .8fr); align-items: start; gap: 16px; }
+.twoColumn { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(275px, .8fr); align-items: stretch; gap: 16px; }
 .sideColumn, .reviewAside { display: flex; flex-direction: column; gap: 14px; }
 .card { min-width: 0; padding: 20px; border: 1px solid rgba(255, 255, 255, .86); border-radius: 20px; background: var(--att-surface); box-shadow: 0 14px 36px rgba(73, 95, 73, .08), inset 0 1px 0 rgba(255, 255, 255, .82); backdrop-filter: blur(18px); }
 .cardHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 19px; }
