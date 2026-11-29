@@ -11,6 +11,7 @@ import HodClassManagement from '@/components/hod-class-management'
 import HodTimetableManagement from '@/components/hod-timetable-management'
 import HodAttendanceMonitoring from '@/components/hod-attendance-monitoring'
 import HodShortageManagement from '@/components/hod-shortage-management'
+import HodReports from '@/components/hod-reports'
 import { Bar, BarChart as RechartsBarChart, CartesianGrid, Cell, Legend as RechartsLegend, Line, LineChart as RechartsLineChart, Pie, PieChart as RechartsPieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   BarChart3,
@@ -670,6 +671,7 @@ function DashboardFeatureView({ profileId, profileTitle, profileName, feature, s
   if (profileId === 'hod' && feature.label === 'Timetable') return <HodTimetableManagement />
   if (profileId === 'hod' && feature.label === 'Attendance Monitoring') return <HodAttendanceMonitoring />
   if (profileId === 'hod' && feature.label === 'Shortage Management') return <HodShortageManagement />
+  if (profileId === 'hod' && feature.label === 'Reports') return <HodReports />
   if (profileId === 'bloodBank' && feature.label === 'Timetable') return <ClassTeacherTimetable feature={feature} profileTitle={profileTitle} profileName={profileName} />
   if (profileId === 'bloodBank' && feature.children?.length) {
     const selectedView = subfeature ?? feature.children[0]
