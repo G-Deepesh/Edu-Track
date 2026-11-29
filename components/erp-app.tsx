@@ -328,40 +328,37 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
         <div className="sidebar-header sidebar-header-minimal">
           <button className="icon-button close-sidebar" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}><X /></button>
         </div>
-        <div className="profile-panel glass-inset" aria-label={`${activeProfile.occupation} profile`}>
-          <div className="avatar user-avatar">{activeProfile.name.split(' ').map((part) => part[0]).join('')}</div>
-          <div className="workspace-copy"><strong>{activeProfile.name}</strong><span>{activeProfile.occupation}</span></div>
-        </div>
-        <details className="dashboard-profile-picker">
-          <summary className="dashboard-profile-heading">
-            <span className="nav-label">Dashboards</span>
-            <span className="dashboard-profile-current">{selectedDashboardLabel}</span>
-            {previewMode && <span className="dashboard-profile-badge">Preview</span>}
+        <details className="profile-dashboard-menu">
+          <summary className="profile-panel glass-inset" aria-label={`Open dashboard and text options for ${activeProfile.name}`}>
+            <span className="avatar user-avatar">{activeProfile.name.split(' ').map((part) => part[0]).join('')}</span>
+            <span className="workspace-copy"><strong>{activeProfile.name}</strong><span>{activeProfile.occupation}</span></span>
+            <ChevronDown className="profile-dashboard-chevron" aria-hidden="true" />
           </summary>
-          {previewMode && <p className="dashboard-profile-hint">Sample profiles · read-only</p>}
-          <div className="dashboard-profile-list" role="group" aria-label="Choose a dashboard profile">
-            {dashboardProfileOptions.map((profile) => {
-              const ProfileIcon = profile.icon
-              return <button type="button" key={profile.id} aria-pressed={selectedProfile === profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null) }}>
-                <span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span>
-                <span><strong>{profile.label}</strong><small>{profile.description}</small></span>
-                {selectedProfile === profile.id && <Check aria-hidden="true" />}
-              </button>
-            })}
-          </div>
-          {previewMode && <fieldset className="dashboard-copy-tone">
-            <legend>Text style</legend>
-            <div className="dashboard-copy-tone-options">
-              {([
-                { id: 'friendly', label: 'Friendly' },
-                { id: 'modern', label: 'Modern' },
-                { id: 'professional', label: 'Professional' },
-              ] as const).map((tone) => <label key={tone.id} className={copyTone === tone.id ? 'selected' : ''}>
-                <input type="radio" name="dashboard-copy-tone" value={tone.id} checked={copyTone === tone.id} onChange={() => setCopyTone(tone.id)} />
-                <span>{tone.label}</span>
-              </label>)}
+          <div className="profile-dashboard-popover">
+            <div className="dashboard-profile-list" role="group" aria-label="Choose a dashboard profile">
+              {dashboardProfileOptions.map((profile) => {
+                const ProfileIcon = profile.icon
+                return <button type="button" key={profile.id} aria-pressed={selectedProfile === profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null) }}>
+                  <span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span>
+                  <span><strong>{profile.label}</strong><small>{profile.description}</small></span>
+                  {selectedProfile === profile.id && <Check aria-hidden="true" />}
+                </button>
+              })}
             </div>
-          </fieldset>}
+            {previewMode && <fieldset className="dashboard-copy-tone">
+              <legend>Text style</legend>
+              <div className="dashboard-copy-tone-options">
+                {([
+                  { id: 'friendly', label: 'Friendly' },
+                  { id: 'modern', label: 'Modern' },
+                  { id: 'professional', label: 'Professional' },
+                ] as const).map((tone) => <label key={tone.id} className={copyTone === tone.id ? 'selected' : ''}>
+                  <input type="radio" name="dashboard-copy-tone" value={tone.id} checked={copyTone === tone.id} onChange={() => setCopyTone(tone.id)} />
+                  <span>{tone.label}</span>
+                </label>)}
+              </div>
+            </fieldset>}
+          </div>
         </details>
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <NavGroup title="Main" items={mainItems.map((item) => item.label === 'Inbox' ? { ...item, badge: String(analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90).length) } : item)} active={active} onSelect={selectItem} />
