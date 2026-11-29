@@ -1,0 +1,164 @@
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.count {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  padding: 8px 11px;
+  border: 1px solid rgba(96, 76, 43, .12);
+  border-radius: 999px;
+  color: #887653;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.noticeList,
+.remarkList {
+  display: flex;
+  flex-direction: column;
+}
+
+.notice,
+.remark {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 2px;
+  border-top: 1px solid rgba(96, 76, 43, .1);
+}
+
+.notice:first-child,
+.remark:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.noticeIcon,
+.remarkIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(50, 139, 119, .1);
+  color: #247968;
+}
+
+.noticeIcon svg,
+.remarkIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.noticeContent,
+.remarkContent {
+  min-width: 0;
+  flex: 1;
+}
+
+.noticeMeta,
+.remarkHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.noticeMeta span,
+.noticeMeta time,
+.remarkHeading > time,
+.remarkContent small {
+  color: #887653;
+  font-size: 11px;
+}
+
+.noticeMeta time,
+.remarkHeading > time {
+  white-space: nowrap;
+}
+
+.noticeContent h3,
+.remarkHeading h3 {
+  margin: 5px 0 4px;
+  color: #403722;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.noticeContent p,
+.remarkContent > p {
+  max-width: 820px;
+  margin: 0;
+  color: #73674f;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.priority {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(50, 139, 119, .1);
+  color: #247968;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.urgent {
+  background: rgba(190, 93, 64, .1);
+  color: #a44e36;
+}
+
+.remarkIconFollowUp {
+  background: rgba(211, 155, 59, .14);
+  color: #a56c16;
+}
+
+.remarkHeading > div > span {
+  color: #887653;
+  font-size: 11px;
+}
+
+.remarkHeading > time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.remarkHeading > time svg {
+  width: 13px;
+  height: 13px;
+}
+
+.remarkContent > p {
+  margin: 10px 0 6px;
+}
+
+@media (max-width: 680px) {
+  .notice,
+  .remark {
+    gap: 10px;
+  }
+
+  .noticeMeta,
+  .remarkHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .priority {
+    font-size: 9px;
+  }
+}
