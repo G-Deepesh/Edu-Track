@@ -200,7 +200,13 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .dashboard-profile-avatar svg { width: 16px; height: 16px; stroke-width: 2.2; }
 .dashboard-profile-option > svg { width: 14px; height: 14px; color: #765838; }
 
-.dash-overview { width: 100%; max-width: 1220px; margin: 0 auto; padding: 12px 8px 40px; color: #302b27; }
+.dash-overview { width: 100%; max-width: none; margin: 0 auto; padding: 12px 0 40px; color: #302b27; }
+.pulse-shell .content-area { padding-inline: 20px; }
+.hospital-overview .dash-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hospital-overview .dash-alerts-card .dash-feature-grid { grid-template-columns: 1fr; gap: 2px; }
+.hospital-overview .dash-alerts-card .dash-text-action { justify-content: space-between; width: 100%; min-height: 22px; }
+.app-shell.pulse-shell .dash-overview .dash-overview-card,
+.app-shell.pulse-shell .dash-overview .dash-overview-metric { border: 0; }
 .dash-overview-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 26px 30px; border: 1px solid rgba(255,255,255,.9); border-radius: 24px; background: linear-gradient(120deg,rgba(255,255,255,.82),rgba(255,251,244,.68)); box-shadow: 0 14px 34px rgba(75,55,34,.07); }
 .dash-overview-header h1 { margin: 12px 0 6px; color: #352b25; font-size: clamp(27px,3vw,38px); letter-spacing: -.055em; line-height: 1.1; }
 .dash-overview-header > div > p:last-child { max-width: 650px; margin: 0; color: #786c60; font-size: 13px; line-height: 1.6; }
