@@ -3,10 +3,11 @@
 import {
   Activity, AlertTriangle, ArrowRight, Bell, BookOpen, CalendarDays,
   CheckCircle2, Clock3, GraduationCap, Heart, Hospital, MapPin, UsersRound,
+  BarChart3, ClipboardCheck, TrendingUp,
 } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
-  Tooltip, XAxis, YAxis,
+  Tooltip, XAxis, YAxis, ReferenceLine,
 } from 'recharts'
 
 type Profile = 'donor' | 'hospital' | 'bloodBank' | 'hod'
@@ -242,14 +243,102 @@ function BloodBankOverview({ name, onNavigate }: { name: string; onNavigate: (se
 }
 
 function HodOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
-  return <section className="dash-overview hod-overview" aria-label="HOD dashboard overview">
-    <OverviewHeader eyebrow="HEAD OF DEPARTMENT" title={`Welcome, ${name.split(' ')[0]}`} detail="A department-wide view of academic delivery, faculty coordination, and student progress." icon={UsersRound} />
-    <div className="dash-sample-note">Illustrative department snapshot <span>•</span> Replace sample figures with your institution&apos;s verified academic data.</div>
-    <div className="dash-metric-grid"><Metric label="Active courses" value="18" detail="Across department programs" icon={Activity} /><Metric label="Faculty members" value="24" detail="Teaching and support staff" icon={UsersRound} tone="green" /><Metric label="Student attendance" value="92%" detail="Illustrative term average" icon={CalendarDays} /></div>
-    <div className="dash-feature-grid">
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ACADEMIC OVERSIGHT</p><h2>Department performance</h2></div><Activity /></div><p>Review course progress, student attendance, and areas that may need timely support.</p><button type="button" className="dash-text-action" onClick={() => onNavigate('Student Management')}>Open student management <ArrowRight /></button></section>
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">FACULTY COORDINATION</p><h2>Keep teams aligned</h2></div><UsersRound /></div><p>Coordinate teaching teams, faculty reviews, and upcoming department activities.</p><button type="button" className="dash-text-action" onClick={() => onNavigate('Faculty Management')}>Manage faculty <ArrowRight /></button></section>
+  const attendanceTrend = [
+    { week: 'Sep 02', attendance: 89.2 },
+    { week: 'Sep 09', attendance: 90.1 },
+    { week: 'Sep 16', attendance: 88.7 },
+    { week: 'Sep 23', attendance: 91.4 },
+    { week: 'Sep 30', attendance: 90.8 },
+    { week: 'Oct 07', attendance: 92.1 },
+    { week: 'Oct 14', attendance: 91.8 },
+  ]
+  const programStrength = [
+    { program: 'Computer science', students: 386 },
+    { program: 'Information systems', students: 302 },
+    { program: 'Data science', students: 274 },
+    { program: 'Cybersecurity', students: 186 },
+  ]
+  const shortageBreakdown = [
+    { name: 'Below 75%', value: 18, fill: '#c36f5d' },
+    { name: '75–84%', value: 31, fill: '#d6a264' },
+    { name: '85–89%', value: 37, fill: '#6f9a83' },
+  ]
+  const priorityCourses = [
+    { course: 'Discrete Mathematics', program: 'Computer Science · Year 1', attendance: 73, students: 12 },
+    { course: 'Database Systems', program: 'Information Systems · Year 2', attendance: 78, students: 9 },
+    { course: 'Applied Statistics', program: 'Data Science · Year 1', attendance: 82, students: 7 },
+  ]
+
+  return <section className="dash-overview hod-overview" aria-label="Head of department overview">
+    <OverviewHeader eyebrow="HEAD OF DEPARTMENT" title="Department overview" detail={`Good morning, ${name.split(' ')[0]}. Here’s a clear view of department strength, attendance, and the students who need attention.`} icon={GraduationCap} />
+    <div className="hod-dashboard-context"><span><CalendarDays aria-hidden="true" /> Fall semester · Week 7</span><span className="hod-data-note">Illustrative sample data · connect institutional records for live figures</span></div>
+    <div className="dash-metric-grid hod-metric-grid">
+      <Metric label="Department strength" value="1,248" detail="Students across 4 programs" icon={UsersRound} />
+      <Metric label="Faculty members" value="42" detail="36 teaching · 6 support" icon={GraduationCap} tone="green" />
+      <Metric label="Average attendance" value="91.8%" detail="Up 1.4% from last month" icon={CalendarDays} tone="green" />
+      <Metric label="Shortage cases" value="86" detail="Below 90% attendance target" icon={AlertTriangle} tone="red" />
     </div>
-    <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">REPORTING</p><h2>Department reports</h2><p>Find academic summaries and items awaiting your review.</p></div><span className="dash-alert-count">4 to review</span></div><button type="button" className="dash-action-button" onClick={() => onNavigate('Reports')}>Review reports <ArrowRight /></button></section>
+
+    <div className="hod-dashboard-grid">
+      <section className="dash-overview-card hod-attendance-chart-card" aria-labelledby="hod-attendance-trend-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE OVERVIEW</p><h2 id="hod-attendance-trend-title">Department attendance trend</h2><p>Weekly average across all programs · current term</p></div><span className="hod-chart-chip"><TrendingUp aria-hidden="true" /> +1.4%</span></div>
+        <div className="hod-trend-chart" role="img" aria-label="Weekly attendance trend from 89.2 percent to 91.8 percent over seven weeks. The target is 90 percent.">
+          <ResponsiveContainer width="100%" height="100%"><BarChart data={attendanceTrend} margin={{ top: 18, right: 10, left: -22, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="rgba(58,93,75,.12)" strokeDasharray="4 4" />
+            <XAxis dataKey="week" axisLine={false} tickLine={false} tick={{ fill: '#7d857e', fontSize: 10 }} />
+            <YAxis domain={[80, 100]} ticks={[80, 85, 90, 95, 100]} axisLine={false} tickLine={false} tick={{ fill: '#7d857e', fontSize: 10 }} tickFormatter={(value) => `${value}%`} />
+            <Tooltip formatter={(value) => [`${value}%`, 'Attendance']} contentStyle={{ borderRadius: 12, border: '1px solid rgba(58,93,75,.14)', background: '#fffefa', fontSize: 12 }} />
+            <ReferenceLine y={90} stroke="#d6a264" strokeDasharray="5 5" label={{ value: '90% target', fill: '#9b7747', fontSize: 10, position: 'insideTopRight' }} />
+            <Bar dataKey="attendance" name="Attendance" fill="#528b75" radius={[7, 7, 0, 0]} maxBarSize={38} />
+          </BarChart></ResponsiveContainer>
+        </div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Monitoring')}>Open attendance monitoring <ArrowRight aria-hidden="true" /></button>
+      </section>
+
+      <section className="dash-overview-card hod-strength-card" aria-labelledby="hod-strength-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">DEPARTMENT STRENGTH</p><h2 id="hod-strength-title">Students by program</h2><p>1,248 active students across the department.</p></div><BarChart3 aria-hidden="true" /></div>
+        <div className="hod-strength-chart" role="img" aria-label="Student count by program: Computer Science 386, Information Systems 302, Data Science 274, Cybersecurity 186.">
+          <ResponsiveContainer width="100%" height="100%"><BarChart data={programStrength} layout="vertical" margin={{ top: 4, right: 18, left: 4, bottom: 0 }}>
+            <CartesianGrid horizontal={false} stroke="rgba(58,93,75,.1)" />
+            <XAxis type="number" hide />
+            <YAxis type="category" dataKey="program" width={112} axisLine={false} tickLine={false} tick={{ fill: '#616c64', fontSize: 10 }} />
+            <Tooltip formatter={(value) => [`${value} students`, 'Strength']} contentStyle={{ borderRadius: 12, border: '1px solid rgba(58,93,75,.14)', background: '#fffefa', fontSize: 12 }} />
+            <Bar dataKey="students" fill="#739981" radius={[0, 7, 7, 0]} maxBarSize={22} />
+          </BarChart></ResponsiveContainer>
+        </div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Student Management')}>View student roster <ArrowRight aria-hidden="true" /></button>
+      </section>
+
+      <section className="dash-overview-card hod-shortage-card" aria-labelledby="hod-shortage-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">SHORTAGE STATISTICS</p><h2 id="hod-shortage-title">Attendance needs follow-up</h2><p>86 students are below the 90% department target.</p></div><span className="hod-shortage-total">86 <small>students</small></span></div>
+        <div className="hod-shortage-content">
+          <div className="hod-shortage-chart" role="img" aria-label="Attendance shortage distribution: 18 students below 75 percent, 31 between 75 and 84 percent, and 37 between 85 and 89 percent.">
+            <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={shortageBreakdown} dataKey="value" nameKey="name" innerRadius="65%" outerRadius="88%" paddingAngle={3} stroke="none">{shortageBreakdown.map((item) => <Cell key={item.name} fill={item.fill} />)}</Pie><Tooltip contentStyle={{ borderRadius: 12, border: '1px solid rgba(58,93,75,.14)', background: '#fffefa', fontSize: 12 }} /></PieChart></ResponsiveContainer>
+            <div className="hod-shortage-center"><strong>6.9%</strong><span>of department</span></div>
+          </div>
+          <div className="hod-shortage-legend">{shortageBreakdown.map((item) => <div key={item.name}><span><i style={{ backgroundColor: item.fill }} />{item.name}</span><strong>{item.value}</strong></div>)}</div>
+        </div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Shortage Management')}>Review shortage cases <ArrowRight aria-hidden="true" /></button>
+      </section>
+
+      <section className="dash-overview-card hod-priority-card" aria-labelledby="hod-priority-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">PRIORITY FOLLOW-UP</p><h2 id="hod-priority-title">Courses to check in on</h2><p>Lowest attendance rates this month.</p></div><span className="hod-priority-badge"><AlertTriangle aria-hidden="true" /> 3 flagged</span></div>
+        <div className="hod-priority-list">{priorityCourses.map((item) => <article className="hod-priority-row" key={item.course}>
+          <span className="hod-priority-indicator" aria-hidden="true" />
+          <span className="hod-priority-copy"><strong>{item.course}</strong><small>{item.program}</small><span className="hod-priority-progress"><i style={{ width: `${item.attendance}%` }} /></span></span>
+          <span className="hod-priority-stat"><strong>{item.attendance}%</strong><small>{item.students} students</small></span>
+        </article>)}</div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Reports')}>View department reports <ArrowRight aria-hidden="true" /></button>
+      </section>
+    </div>
+
+    <section className="dash-overview-card hod-quick-access" aria-labelledby="hod-quick-access-title">
+      <div><p className="dash-card-eyebrow">QUICK ACCESS</p><h2 id="hod-quick-access-title">Department tools</h2><p>Pick up common oversight tasks right from your dashboard.</p></div>
+      <div className="hod-quick-links">
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Faculty Management')}><UsersRound aria-hidden="true" /><span><strong>Faculty management</strong><small>Staff, roles & assignments</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Class Management')}><BookOpen aria-hidden="true" /><span><strong>Class management</strong><small>Programs & class sections</small></span><ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="hod-quick-link" onClick={() => onNavigate('Reports')}><ClipboardCheck aria-hidden="true" /><span><strong>Reports & insights</strong><small>Review department summaries</small></span><ArrowRight aria-hidden="true" /></button>
+      </div>
+    </section>
   </section>
 }
