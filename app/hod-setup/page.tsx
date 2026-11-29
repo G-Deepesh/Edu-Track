@@ -19,11 +19,10 @@ export default async function HodSetupPage() {
         <p className="erp-auth-eyebrow">FIRST-TIME DEPARTMENT SETUP</p>
         <h1 id="hod-setup-title">{setup.available ? 'Sign in to continue' : 'Setup is complete'}</h1>
         <p className="erp-auth-description">{setup.available
-          ? 'Create or sign in to the account that will administer your first department, then return here to complete setup.'
+          ? 'Sign in with the account assigned to administer your first department, then return here to complete setup.'
           : 'An active department administrator has already been created. Ask your HOD to add your account to the department.'}</p>
         {setup.available ? (
           <div className="erp-auth-form">
-            <Link className="erp-auth-submit erp-auth-link-button" href="/sign-up">Create an account</Link>
             <Link className="erp-auth-submit erp-auth-link-button" href="/sign-in">Sign in</Link>
           </div>
         ) : (
