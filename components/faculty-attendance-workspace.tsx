@@ -357,11 +357,13 @@ function CaptureStep({
         <strong>{images.length ? `${images.length} image${images.length === 1 ? '' : 's'} selected` : 'No classroom images added'}</strong>
         <span>Take up to 5 photos · images stay on this device in this prototype</span>
         <div className={styles.cameraActions}>
-          {!cameraActive ? <button className={styles.secondaryButton} type="button" onClick={startCamera} disabled={cameraBusy || images.length >= 5}><Camera aria-hidden="true" />{cameraBusy ? 'Opening camera…' : 'Open live camera'}</button> : <><button className={styles.primaryButton} type="button" onClick={takePhoto} disabled={!cameraReady || images.length >= 5}><Camera aria-hidden="true" />Take photo</button><button className={styles.secondaryButton} type="button" onClick={stopCamera}>Close camera</button></>}
+          <label className={styles.primaryButton} htmlFor="native-camera-capture" aria-disabled={images.length >= 5}><Camera aria-hidden="true" />Open device camera</label>
+          {!cameraActive ? <button className={styles.secondaryButton} type="button" onClick={startCamera} disabled={cameraBusy || images.length >= 5}><Camera aria-hidden="true" />{cameraBusy ? 'Opening live preview…' : 'Use live preview'}</button> : <><button className={styles.secondaryButton} type="button" onClick={takePhoto} disabled={!cameraReady || images.length >= 5}><Camera aria-hidden="true" />Take preview photo</button><button className={styles.secondaryButton} type="button" onClick={stopCamera}>Close preview</button></>}
           <label className={styles.secondaryButton} htmlFor="classroom-image-capture"><FileImage aria-hidden="true" /> Choose photos</label>
         </div>
+        <input id="native-camera-capture" className={styles.visuallyHidden} type="file" accept="image/*" capture="environment" disabled={images.length >= 5} onChange={(event) => { onCapture(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = '' }} aria-describedby="capture-help" />
         <input id="classroom-image-capture" className={styles.visuallyHidden} type="file" accept="image/*" multiple onChange={(event) => { onCapture(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = '' }} aria-describedby="capture-help" />
-        <small id="capture-help">Allow camera access when your browser asks. Photos are processed locally and are not uploaded.</small>
+        <small id="capture-help">Open device camera asks your phone to launch its rear camera. If prompted, allow camera use. Photos are processed locally and are not uploaded.</small>
         {cameraError && <p className={styles.cameraError} role="alert">{cameraError}</p>}
         {cameraActive && <video ref={videoRef} className={styles.cameraVideo} autoPlay muted playsInline onLoadedMetadata={() => setCameraReady(true)} aria-label="Live classroom camera preview" />}
       </div>
