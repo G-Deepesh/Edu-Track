@@ -11,12 +11,42 @@ import {
 } from 'recharts'
 
 type Profile = 'donor' | 'hospital' | 'bloodBank' | 'hod'
+type CopyTone = 'friendly' | 'modern' | 'professional'
+type OverviewCopy = { eyebrow: string; title: string; detail: string }
 
-export default function DashboardOverview({ profile, name, onNavigate }: { profile: Profile; name: string; onNavigate: (section: string) => void }) {
-  if (profile === 'donor') return <DonorOverview name={name} onNavigate={onNavigate} />
-  if (profile === 'hospital') return <HospitalOverview name={name} onNavigate={onNavigate} />
-  if (profile === 'bloodBank') return <BloodBankOverview name={name} onNavigate={onNavigate} />
-  return <HodOverview name={name} onNavigate={onNavigate} />
+const overviewCopy: Record<Profile, Record<CopyTone, OverviewCopy>> = {
+  donor: {
+    friendly: { eyebrow: 'YOUR STUDENT DASHBOARD', title: 'Welcome, {name}', detail: 'A clear view of your classes, attendance, and academic progress.' },
+    modern: { eyebrow: 'STUDENT OVERVIEW', title: 'Your learning, at a glance', detail: 'Classes, attendance, and progress in one place.' },
+    professional: { eyebrow: 'STUDENT ACADEMIC SUMMARY', title: 'Academic overview', detail: 'Review your course schedule, attendance, and academic progress.' },
+  },
+  hospital: {
+    friendly: { eyebrow: 'FACULTY OVERVIEW', title: 'Your teaching day, in focus', detail: 'Welcome, {name}. Your classes, schedule, and attendance at a glance.' },
+    modern: { eyebrow: 'FACULTY OVERVIEW', title: 'Teaching, at a glance', detail: 'Classes, schedule, and attendance in one place.' },
+    professional: { eyebrow: 'FACULTY SUMMARY', title: 'Teaching overview', detail: 'Review your assigned classes, schedule, and attendance.' },
+  },
+  bloodBank: {
+    friendly: { eyebrow: 'CLASS TEACHER OVERVIEW', title: 'Welcome, {name}', detail: 'Your classroom at a glance—attendance, student support, and the next steps for your class.' },
+    modern: { eyebrow: 'CLASS TEACHER OVERVIEW', title: 'Your class, in focus', detail: 'Attendance, student progress, and follow-ups.' },
+    professional: { eyebrow: 'CLASS TEACHER SUMMARY', title: 'Class performance overview', detail: 'Review class attendance, student support, and follow-up priorities.' },
+  },
+  hod: {
+    friendly: { eyebrow: 'HEAD OF DEPARTMENT', title: 'Department overview', detail: 'Good morning, {name}. Here’s a clear view of department strength, attendance, and the students who need attention.' },
+    modern: { eyebrow: 'DEPARTMENT OVERVIEW', title: 'Department, at a glance', detail: 'Attendance, program strength, and priorities across your department.' },
+    professional: { eyebrow: 'DEPARTMENT SUMMARY', title: 'Department performance', detail: 'Review department enrollment, attendance, and priority follow-up indicators.' },
+  },
+}
+
+function getOverviewCopy(profile: Profile, name: string, tone: CopyTone) {
+  const copy = overviewCopy[profile][tone]
+  return { ...copy, title: copy.title.replaceAll('{name}', name.split(' ')[0]), detail: copy.detail.replaceAll('{name}', name.split(' ')[0]) }
+}
+
+export default function DashboardOverview({ profile, name, onNavigate, copyTone }: { profile: Profile; name: string; onNavigate: (section: string) => void; copyTone: CopyTone }) {
+  if (profile === 'donor') return <DonorOverview name={name} onNavigate={onNavigate} copyTone={copyTone} />
+  if (profile === 'hospital') return <HospitalOverview name={name} onNavigate={onNavigate} copyTone={copyTone} />
+  if (profile === 'bloodBank') return <BloodBankOverview name={name} onNavigate={onNavigate} copyTone={copyTone} />
+  return <HodOverview name={name} onNavigate={onNavigate} copyTone={copyTone} />
 }
 
 function OverviewHeader({ eyebrow, title, detail, icon: Icon }: { eyebrow: string; title: string; detail: string; icon: typeof Heart }) {
@@ -90,9 +120,9 @@ function StudentRecentActivity({ onNavigate }: { onNavigate: (section: string) =
   </section>
 }
 
-function DonorOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
+function DonorOverview({ name, onNavigate, copyTone }: { name: string; onNavigate: (section: string) => void; copyTone: CopyTone }){
   return <section className="dash-overview donor-overview" aria-label="Student dashboard overview">
-    <OverviewHeader eyebrow="YOUR STUDENT DASHBOARD" title={`Welcome, ${name.split(' ')[0]}`} detail="A clear view of your classes, attendance, and academic progress." icon={BookOpen} />
+    <OverviewHeader {...getOverviewCopy('donor', name, copyTone)} icon={BookOpen} />
     <div className="dash-sample-note">Illustrative student data <span>•</span> Confirm attendance and academic records with your institution.</div>
     <div className="student-overview-grid">
       <StudentAttendanceOverview onNavigate={onNavigate} />
@@ -108,7 +138,7 @@ function DonorOverview({ name, onNavigate }: { name: string; onNavigate: (sectio
   </section>
 }
 
-function HospitalOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
+function HospitalOverview({ name, onNavigate, copyTone }: { name: string; onNavigate: (section: string) => void; copyTone: CopyTone }){
   const classes = [
     { subject: 'Mathematics', group: 'Grade 10 · Section A', room: 'Room 204' },
     { subject: 'Physics', group: 'Grade 11 · Section B', room: 'Science Lab 2' },
@@ -122,7 +152,7 @@ function HospitalOverview({ name, onNavigate }: { name: string; onNavigate: (sec
   ]
 
   return <section className="dash-overview hospital-overview" aria-label="Faculty dashboard overview">
-    <OverviewHeader eyebrow="FACULTY OVERVIEW" title="Your teaching day, in focus" detail={`Welcome, ${name.split(' ')[0]}. Your classes, schedule, and attendance at a glance.`} icon={Hospital} />
+    <OverviewHeader {...getOverviewCopy('hospital', name, copyTone)} icon={Hospital} />
     <div className="dash-sample-note">Today&apos;s faculty snapshot <span>•</span> Figures and class details are illustrative sample data.</div>
     <div className="dash-metric-grid faculty-metric-grid">
       <Metric label="Assigned classes" value="4" detail="Across your teaching roster" icon={BookOpen} />
@@ -170,7 +200,7 @@ function HospitalOverview({ name, onNavigate }: { name: string; onNavigate: (sec
   </section>
 }
 
-function BloodBankOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
+function BloodBankOverview({ name, onNavigate, copyTone }: { name: string; onNavigate: (section: string) => void; copyTone: CopyTone }){
   const attendanceWeek = [
     { day: 'Mon', present: 29, absent: 3 },
     { day: 'Tue', present: 30, absent: 2 },
@@ -187,7 +217,7 @@ function BloodBankOverview({ name, onNavigate }: { name: string; onNavigate: (se
   ]
 
   return <section className="dash-overview bloodbank-overview" aria-label="Class teacher dashboard overview">
-    <OverviewHeader eyebrow="CLASS TEACHER OVERVIEW" title={`Welcome, ${name.split(' ')[0]}`} detail="Your classroom at a glance—attendance, student support, and the next steps for your class." icon={BookOpen} />
+    <OverviewHeader {...getOverviewCopy('bloodBank', name, copyTone)} icon={BookOpen} />
     <div className="dash-sample-note">Class 10 · Section A <span>•</span> Illustrative sample figures for the current school week.</div>
     <div className="dash-metric-grid bloodbank-metric-grid">
       <Metric label="Class strength" value="32 students" detail="Assigned class roster" icon={UsersRound} />
@@ -242,7 +272,7 @@ function BloodBankOverview({ name, onNavigate }: { name: string; onNavigate: (se
   </section>
 }
 
-function HodOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
+function HodOverview({ name, onNavigate, copyTone }: { name: string; onNavigate: (section: string) => void; copyTone: CopyTone }){
   const attendanceTrend = [
     { week: 'Sep 02', attendance: 89.2 },
     { week: 'Sep 09', attendance: 90.1 },
@@ -270,7 +300,7 @@ function HodOverview({ name, onNavigate }: { name: string; onNavigate: (section:
   ]
 
   return <section className="dash-overview hod-overview" aria-label="Head of department overview">
-    <OverviewHeader eyebrow="HEAD OF DEPARTMENT" title="Department overview" detail={`Good morning, ${name.split(' ')[0]}. Here’s a clear view of department strength, attendance, and the students who need attention.`} icon={GraduationCap} />
+    <OverviewHeader {...getOverviewCopy('hod', name, copyTone)} icon={GraduationCap} />
     <div className="hod-dashboard-context"><span><CalendarDays aria-hidden="true" /> Fall semester · Week 7</span><span className="hod-data-note">Illustrative sample data · connect institutional records for live figures</span></div>
     <div className="dash-metric-grid hod-metric-grid">
       <Metric label="Department strength" value="1,248" detail="Students across 4 programs" icon={UsersRound} />
