@@ -386,13 +386,16 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .profile-chevron-open { transform: rotate(180deg); }
 .profile-settings { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding: 14px; border-radius: 18px; }
 .profile-settings-title { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6c7890; }
-.profile-dashboard-menu { position: relative; margin-bottom: 12px; }
+.profile-dashboard-menu { margin-bottom: 12px; }
 .profile-dashboard-menu > summary { cursor: pointer; list-style: none; }
-.profile-dashboard-menu > summary.profile-panel { cursor: pointer; }
+.profile-dashboard-menu > summary.profile-panel { cursor: pointer; border-color: rgba(255,255,255,.82); background: linear-gradient(135deg, rgba(255,255,255,.62), rgba(255,255,255,.24)); box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 8px 24px rgba(64,75,89,.08); backdrop-filter: blur(20px) saturate(1.35); -webkit-backdrop-filter: blur(20px) saturate(1.35); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
 .profile-dashboard-menu > summary::-webkit-details-marker { display: none; }
 .profile-dashboard-menu > summary:focus-visible { outline: 2px solid #765838; outline-offset: 3px; }
+.profile-dashboard-menu[open] > summary.profile-panel { border-color: rgba(255,255,255,.96); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 28px rgba(64,75,89,.1); }
 .profile-dashboard-menu[open] > summary .profile-dashboard-chevron { transform: rotate(180deg); }
-.profile-dashboard-popover { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 6; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.88); border-radius: 17px; background: #fffdf6; box-shadow: 0 14px 34px rgba(74,58,33,.18), inset 0 1px 0 rgba(255,255,255,.9); }
+.profile-dashboard-popover { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.8); border-radius: 18px; background: linear-gradient(145deg, rgba(255,255,255,.5), rgba(255,255,255,.24)); box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 12px 26px rgba(64,75,89,.08); backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35); animation: profile-glass-reveal .22s ease-out; }
+@keyframes profile-glass-reveal { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .profile-dashboard-popover { animation: none; } }
 .dashboard-copy-tone { min-width: 0; margin: 4px 0 0; padding: 8px 9px 0; border: 0; border-top: 1px solid rgba(122,85,49,.12); }
 .dashboard-copy-tone legend { padding: 0; color: #765838; font-size: 9px; font-weight: 700; }
 .dashboard-copy-tone-options { display: flex; gap: 5px; margin-top: 5px; }
@@ -401,7 +404,8 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .dashboard-copy-tone-options input { width: 10px; height: 10px; margin: 0; accent-color: #765838; }
 .dashboard-copy-tone-options label:focus-within { outline: 2px solid #765838; outline-offset: 2px; }
 .dashboard-profile-list { display: flex; flex-direction: column; gap: 6px; }
-.dashboard-profile-option { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px; border: 1px solid rgba(255,255,255,.68); border-radius: 12px; background: rgba(255,255,255,.28); color: #4b3b22; text-align: left; cursor: pointer; }
+.dashboard-profile-option { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px; border: 1px solid rgba(255,255,255,.72); border-radius: 12px; background: linear-gradient(135deg, rgba(255,255,255,.48), rgba(255,255,255,.2)); color: #4b3b22; text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.dashboard-profile-option:hover { border-color: rgba(255,255,255,.96); background: linear-gradient(135deg, rgba(255,255,255,.66), rgba(255,255,255,.34)); transform: translateY(-1px); }
 .dashboard-profile-option > span:nth-child(2) { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .dashboard-profile-option strong { font-size: 10px; }
 .dashboard-profile-option small { color: #81704f; font-size: 9px; }
