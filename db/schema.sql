@@ -195,3 +195,17 @@ CREATE TABLE IF NOT EXISTS blood_bank_inquiries (
   status text NOT NULL DEFAULT 'Sent',
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS erp_faculty_time_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id text NOT NULL,
+  department_id uuid NOT NULL,
+  work_date date NOT NULL DEFAULT CURRENT_DATE,
+  check_in_at timestamptz,
+  check_out_at timestamptz,
+  note text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT erp_faculty_time_entries_user_date_unique UNIQUE (user_id, work_date),
+  CONSTRAINT erp_faculty_time_entries_checkout_after_checkin CHECK (check_out_at IS NULL OR (check_in_at IS NOT NULL AND check_out_at >= check_in_at))
+);

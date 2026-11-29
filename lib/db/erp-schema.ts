@@ -1,7 +1,9 @@
-import { pgTable, text, timestamp, uuid, integer, smallint, time, date } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, uuid, integer, smallint, time, date, unique } from 'drizzle-orm/pg-core'
 
 export const authUsers = pgTable('user', {
   id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
 })
 
 export const erpDepartments = pgTable('erp_departments', {
@@ -94,6 +96,18 @@ export const erpAttendanceRecords = pgTable('erp_attendance_records', {
   note: text('note').notNull().default(''),
   markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const erpFacultyTimeEntries = pgTable('erp_faculty_time_entries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull(),
+  departmentId: uuid('department_id').notNull(),
+  workDate: date('work_date').notNull().defaultNow(),
+  checkInAt: timestamp('check_in_at', { withTimezone: true }),
+  checkOutAt: timestamp('check_out_at', { withTimezone: true }),
+  note: text('note').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [unique('erp_faculty_time_entries_user_date_unique').on(table.userId, table.workDate)])
 
 export const erpAcademicNotes = pgTable('erp_academic_notes', {
   id: uuid('id').defaultRandom().primaryKey(),

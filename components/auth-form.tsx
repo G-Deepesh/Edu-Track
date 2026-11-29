@@ -31,7 +31,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         return
       }
 
-      router.replace('/')
+      router.replace(isSignUp ? '/hod-setup' : '/')
       router.refresh()
     } catch {
       setError('Authentication is temporarily unavailable. Please try again.')
@@ -46,7 +46,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         <Link className="erp-auth-brand" href="/">EduTrack</Link>
         <p className="erp-auth-eyebrow">STUDENT ERP</p>
         <h1 id="auth-title">{isSignUp ? 'Create your account' : 'Welcome back'}</h1>
-        <p className="erp-auth-description">{isSignUp ? 'Start with a student account. An administrator can assign your department and role.' : 'Sign in to access your academic workspace.'}</p>
+        <p className="erp-auth-description">{isSignUp ? 'Create an account to set up the first department, or request a role from your HOD if the department is already active.' : 'Sign in to access your academic workspace.'}</p>
         <form className="erp-auth-form" onSubmit={handleSubmit}>
           {isSignUp && <label htmlFor="auth-name">Full name<input id="auth-name" name="name" autoComplete="name" required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>}
           <label htmlFor="auth-email">Email address<input id="auth-email" name="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} /></label>

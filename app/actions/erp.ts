@@ -1,10 +1,13 @@
 'use server'
 
+import { timingSafeEqual } from 'node:crypto'
 import { headers } from 'next/headers'
-import { and, desc, eq, inArray, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import {
+  authUsers,
+  erpDepartments,
   erpAcademicNotes,
   erpAnnouncements,
   erpAttendanceRecords,
@@ -12,6 +15,7 @@ import {
   erpClassSubjects,
   erpClasses,
   erpEnrollments,
+  erpFacultyTimeEntries,
   erpMemberships,
   erpSubjects,
   erpTimetableEntries,
@@ -304,4 +308,176 @@ export async function markAttendance(input: { classSubjectId: string; studentId:
     set: { markedBy: user.id, status: input.status, note: input.note?.trim().slice(0, 500) || '', markedAt: new Date() },
   })
   return { sessionId: session.id }
+}
+
+export async function getInitialHodSetupStatus() {
+  const [activeHod] = await db.select({ userId: erpMemberships.userId }).from(erpMemberships)
+    .where(and(eq(erpMemberships.role, 'hod'), eq(erpMemberships.status, 'active'))).limit(1)
+  return { available: !activeHod }
+}
+
+export async function bootstrapInitialHod(input: { departmentName: string; departmentCode: string; academicYear: string; semester: string; setupToken: string }) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) throw new Error('Sign in before setting up a department.')
+
+  const configuredToken = process.env.ERP_HOD_SETUP_TOKEN
+  const providedToken = Buffer.from(input.setupToken, 'utf8')
+  const expectedToken = Buffer.from(configuredToken ?? '', 'utf8')
+  if (!configuredToken || providedToken.length === 0 || providedToken.length !== expectedToken.length || !timingSafeEqual(providedToken, expectedToken)) {
+    throw new Error('The setup credential is invalid.')
+  }
+
+  const departmentName = input.departmentName.trim()
+  const departmentCode = input.departmentCode.trim().toUpperCase()
+  const academicYear = input.academicYear.trim()
+  const semester = input.semester.trim()
+  if (departmentName.length < 2 || departmentName.length > 120 || !/^[A-Z0-9][A-Z0-9_-]{1,19}$/.test(departmentCode) || !/^\d{4}-\d{2}$/.test(academicYear) || semester.length < 2 || semester.length > 40) {
+    throw new Error('Check the department name, code, academic year, and semester fields.')
+  }
+
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(73194217)`)
+    const [activeHod] = await tx.select({ userId: erpMemberships.userId }).from(erpMemberships)
+      .where(and(eq(erpMemberships.role, 'hod'), eq(erpMemberships.status, 'active'))).limit(1)
+    if (activeHod) throw new Error('Initial department setup has already been completed.')
+
+    const [membership] = await tx.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
+    if (membership && (membership.status !== 'active' || membership.role !== 'student' || membership.departmentId)) {
+      throw new Error('This account cannot be used for initial department setup.')
+    }
+
+    const [department] = await tx.insert(erpDepartments).values({ name: departmentName, code: departmentCode, academicYear, semester }).returning({ id: erpDepartments.id })
+    if (membership) {
+      await tx.update(erpMemberships).set({ role: 'hod', departmentId: department.id, updatedAt: new Date() }).where(eq(erpMemberships.userId, session.user.id))
+    } else {
+      await tx.insert(erpMemberships).values({ userId: session.user.id, role: 'hod', departmentId: department.id, status: 'active' })
+    }
+    return { departmentId: department.id }
+  })
+}
+
+export async function getHodManualWorkspace() {
+  const { membership } = await requireRole('hod')
+  const departmentId = membership.departmentId!
+  const [students, faculty, classes, subjects, assignments, timeEntries] = await Promise.all([
+    db.select({ userId: erpMemberships.userId, name: authUsers.name, email: authUsers.email, studentNumber: erpMemberships.studentNumber, classId: erpEnrollments.classId, className: erpClasses.name })
+      .from(erpMemberships)
+      .innerJoin(authUsers, eq(erpMemberships.userId, authUsers.id))
+      .leftJoin(erpEnrollments, and(eq(erpEnrollments.studentId, erpMemberships.userId), eq(erpEnrollments.status, 'active')))
+      .leftJoin(erpClasses, and(eq(erpEnrollments.classId, erpClasses.id), eq(erpClasses.departmentId, departmentId)))
+      .where(and(eq(erpMemberships.departmentId, departmentId), eq(erpMemberships.role, 'student'), eq(erpMemberships.status, 'active'))),
+    db.select({ userId: erpMemberships.userId, name: authUsers.name, email: authUsers.email, facultyNumber: erpMemberships.facultyNumber, role: erpMemberships.role })
+      .from(erpMemberships).innerJoin(authUsers, eq(erpMemberships.userId, authUsers.id))
+      .where(and(eq(erpMemberships.departmentId, departmentId), inArray(erpMemberships.role, ['faculty', 'class_teacher']), eq(erpMemberships.status, 'active'))),
+    db.select({ id: erpClasses.id, name: erpClasses.name, code: erpClasses.code, academicYear: erpClasses.academicYear, semester: erpClasses.semester, classTeacherId: erpClasses.classTeacherId })
+      .from(erpClasses).where(eq(erpClasses.departmentId, departmentId)).orderBy(erpClasses.name),
+    db.select({ id: erpSubjects.id, name: erpSubjects.name, code: erpSubjects.code, credits: erpSubjects.credits })
+      .from(erpSubjects).where(eq(erpSubjects.departmentId, departmentId)).orderBy(erpSubjects.name),
+    db.select({ id: erpClassSubjects.id, classId: erpClassSubjects.classId, subjectId: erpClassSubjects.subjectId, facultyId: erpClassSubjects.facultyId, className: erpClasses.name, subjectName: erpSubjects.name })
+      .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id)).innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
+      .where(eq(erpClasses.departmentId, departmentId)),
+    db.select({ id: erpFacultyTimeEntries.id, userId: erpFacultyTimeEntries.userId, name: authUsers.name, role: erpMemberships.role, workDate: erpFacultyTimeEntries.workDate, checkInAt: erpFacultyTimeEntries.checkInAt, checkOutAt: erpFacultyTimeEntries.checkOutAt, note: erpFacultyTimeEntries.note })
+      .from(erpFacultyTimeEntries).innerJoin(authUsers, eq(erpFacultyTimeEntries.userId, authUsers.id)).innerJoin(erpMemberships, eq(erpFacultyTimeEntries.userId, erpMemberships.userId))
+      .where(eq(erpFacultyTimeEntries.departmentId, departmentId)).orderBy(desc(erpFacultyTimeEntries.workDate), desc(erpFacultyTimeEntries.updatedAt)).limit(40),
+  ])
+  return { departmentId, students, faculty, classes, subjects, assignments, timeEntries }
+}
+
+export async function registerExistingErpAccount(input: { email: string; role: 'student' | 'faculty' | 'class_teacher'; recordNumber?: string }) {
+  const { membership } = await requireRole('hod')
+  const email = input.email.trim().toLowerCase()
+  const recordNumber = input.recordNumber?.trim().slice(0, 40) || null
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !['student', 'faculty', 'class_teacher'].includes(input.role)) {
+    throw new Error('Enter a valid registered email address and ERP role.')
+  }
+  const [account] = await db.select({ id: authUsers.id }).from(authUsers).where(eq(sql`lower(${authUsers.email})`, email)).limit(1)
+  if (!account) throw new Error('No EduTrack account uses that email yet. Ask the person to sign up, then link the registered account here.')
+  const [existing] = await db.select({ role: erpMemberships.role, departmentId: erpMemberships.departmentId }).from(erpMemberships).where(eq(erpMemberships.userId, account.id)).limit(1)
+  if (existing?.role === 'hod' || (existing?.departmentId && existing.departmentId !== membership.departmentId)) {
+    throw new Error('That account is already assigned to another department or department administrator.')
+  }
+  await db.insert(erpMemberships).values({
+    userId: account.id,
+    role: input.role,
+    departmentId: membership.departmentId!,
+    studentNumber: input.role === 'student' ? recordNumber : null,
+    facultyNumber: input.role !== 'student' ? recordNumber : null,
+    status: 'active',
+  }).onConflictDoUpdate({
+    target: erpMemberships.userId,
+    set: { role: input.role, departmentId: membership.departmentId!, studentNumber: input.role === 'student' ? recordNumber : null, facultyNumber: input.role !== 'student' ? recordNumber : null, status: 'active', updatedAt: new Date() },
+  })
+  return { userId: account.id }
+}
+
+export async function getAttendanceConsoleData(sessionDate: string) {
+  const { user, membership, role } = await requireRole('faculty', 'class_teacher', 'hod')
+  const parsedDate = new Date(`${sessionDate}T00:00:00.000Z`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== sessionDate) {
+    throw new Error('Choose a valid attendance date.')
+  }
+  const baseAssignments = await db.select({ id: erpClassSubjects.id, classId: erpClasses.id, className: erpClasses.name, classCode: erpClasses.code, subjectName: erpSubjects.name, subjectCode: erpSubjects.code, facultyId: erpClassSubjects.facultyId, classTeacherId: erpClasses.classTeacherId })
+    .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id)).innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
+    .where(and(eq(erpClasses.departmentId, membership.departmentId!), role === 'faculty' ? eq(erpClassSubjects.facultyId, user.id) : role === 'class_teacher' ? eq(erpClasses.classTeacherId, user.id) : sql`true`))
+  const assignments = await Promise.all(baseAssignments.map(async (assignment) => {
+    const students = await db.select({ id: erpEnrollments.studentId, name: authUsers.name, studentNumber: erpMemberships.studentNumber, status: erpAttendanceRecords.status, note: erpAttendanceRecords.note })
+      .from(erpEnrollments).innerJoin(erpMemberships, eq(erpEnrollments.studentId, erpMemberships.userId)).innerJoin(authUsers, eq(erpEnrollments.studentId, authUsers.id))
+      .leftJoin(erpAttendanceSessions, and(eq(erpAttendanceSessions.classSubjectId, assignment.id), eq(erpAttendanceSessions.sessionDate, sessionDate)))
+      .leftJoin(erpAttendanceRecords, and(eq(erpAttendanceRecords.sessionId, erpAttendanceSessions.id), eq(erpAttendanceRecords.studentId, erpEnrollments.studentId)))
+      .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.status, 'active')))
+      .orderBy(authUsers.name)
+    return { ...assignment, students }
+  }))
+  const today = new Date().toISOString().slice(0, 10)
+  const [clock] = await db.select({ id: erpFacultyTimeEntries.id, workDate: erpFacultyTimeEntries.workDate, checkInAt: erpFacultyTimeEntries.checkInAt, checkOutAt: erpFacultyTimeEntries.checkOutAt })
+    .from(erpFacultyTimeEntries).where(and(eq(erpFacultyTimeEntries.userId, user.id), eq(erpFacultyTimeEntries.workDate, today))).limit(1)
+  return { assignments, clock: clock ?? null }
+}
+
+export async function recordAttendance(input: { classSubjectId: string; studentId: string; sessionDate: string; status: 'present' | 'absent' | 'late' | 'excused'; note?: string }) {
+  return markAttendance(input)
+}
+
+export async function clockStaff(action: 'in' | 'out') {
+  const { user, membership } = await requireRole('faculty', 'class_teacher')
+  const now = new Date()
+  const workDate = now.toISOString().slice(0, 10)
+  const [entry] = await db.select({ id: erpFacultyTimeEntries.id, checkInAt: erpFacultyTimeEntries.checkInAt, checkOutAt: erpFacultyTimeEntries.checkOutAt })
+    .from(erpFacultyTimeEntries).where(and(eq(erpFacultyTimeEntries.userId, user.id), eq(erpFacultyTimeEntries.workDate, workDate))).limit(1)
+  if (action === 'in') {
+    if (entry?.checkInAt) throw new Error('You have already checked in today.')
+    if (entry) await db.update(erpFacultyTimeEntries).set({ checkInAt: now, checkOutAt: null, updatedAt: now }).where(eq(erpFacultyTimeEntries.id, entry.id))
+    else await db.insert(erpFacultyTimeEntries).values({ userId: user.id, departmentId: membership.departmentId!, workDate, checkInAt: now })
+  } else {
+    if (!entry?.checkInAt) throw new Error('Check in before recording your check-out.')
+    if (entry.checkOutAt) throw new Error('You have already checked out today.')
+    await db.update(erpFacultyTimeEntries).set({ checkOutAt: now, updatedAt: now }).where(eq(erpFacultyTimeEntries.id, entry.id))
+  }
+  return { workDate }
+}
+
+export async function saveManualStaffTimeEntry(input: { userId: string; workDate: string; checkIn: string; checkOut?: string; note?: string }) {
+  const { membership } = await requireRole('hod')
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(input.workDate) && !Number.isNaN(new Date(`${input.workDate}T00:00:00.000Z`).getTime())
+  const parseTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? new Date(`${input.workDate}T${value}:00.000Z`) : null
+  const checkInAt = parseTime(input.checkIn)
+  const checkOutAt = input.checkOut ? parseTime(input.checkOut) : null
+  if (!validDate || !checkInAt || (input.checkOut && !checkOutAt) || (checkOutAt && checkOutAt < checkInAt)) throw new Error('Enter a valid date and check-in/check-out time range.')
+  const [staff] = await db.select({ userId: erpMemberships.userId }).from(erpMemberships)
+    .where(and(eq(erpMemberships.userId, input.userId), eq(erpMemberships.departmentId, membership.departmentId!), inArray(erpMemberships.role, ['faculty', 'class_teacher']), eq(erpMemberships.status, 'active'))).limit(1)
+  if (!staff) throw new Error('Choose an active faculty member or class teacher in your department.')
+  await db.insert(erpFacultyTimeEntries).values({ userId: staff.userId, departmentId: membership.departmentId!, workDate: input.workDate, checkInAt, checkOutAt, note: input.note?.trim().slice(0, 500) || '' })
+    .onConflictDoUpdate({ target: [erpFacultyTimeEntries.userId, erpFacultyTimeEntries.workDate], set: { checkInAt, checkOutAt, note: input.note?.trim().slice(0, 500) || '', updatedAt: new Date() } })
+  return { userId: staff.userId, workDate: input.workDate }
+}
+
+export async function getMyAttendanceHistory() {
+  const { user, membership } = await requireMembership()
+  if (membership.role !== 'student' || !membership.departmentId) return []
+  return db.select({ id: erpAttendanceRecords.id, date: erpAttendanceSessions.sessionDate, status: erpAttendanceRecords.status, note: erpAttendanceRecords.note, subject: erpSubjects.name, className: erpClasses.name, markedAt: erpAttendanceRecords.markedAt })
+    .from(erpAttendanceRecords).innerJoin(erpAttendanceSessions, eq(erpAttendanceRecords.sessionId, erpAttendanceSessions.id))
+    .innerJoin(erpClassSubjects, eq(erpAttendanceSessions.classSubjectId, erpClassSubjects.id)).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
+    .where(and(eq(erpAttendanceRecords.studentId, user.id), eq(erpClasses.departmentId, membership.departmentId)))
+    .orderBy(desc(erpAttendanceSessions.sessionDate), desc(erpAttendanceRecords.markedAt)).limit(120)
 }
