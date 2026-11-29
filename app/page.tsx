@@ -467,7 +467,7 @@ function DashboardFeatureView({ profileId, profileTitle, profileName, feature, s
   const description = subfeature?.description ?? feature.description
 
   return (
-    <section className="pulse-overview" aria-labelledby="dashboard-feature-title">
+    <section className="pulse-overview dashboard-feature-view" aria-labelledby="dashboard-feature-title">
       <header className="pulse-overview-heading">
         <div>
           <p className="pulse-kicker"><span className="pulse-kicker-dot" /> {profileTitle.toUpperCase()}</p>

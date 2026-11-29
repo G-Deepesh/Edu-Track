@@ -201,7 +201,7 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .dashboard-profile-option > svg { width: 14px; height: 14px; color: #765838; }
 
 .dash-overview { width: 100%; max-width: none; margin: 0 auto; padding: 12px 0 40px; color: #302b27; }
-.pulse-shell .content-area { padding-inline: 0; }
+@media (min-width: 901px) { .app-shell .content-area { padding-inline: 0; } }
 .hospital-overview .dash-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hospital-overview .dash-alerts-card .dash-feature-grid { grid-template-columns: 1fr; gap: 2px; }
 .hospital-overview .dash-alerts-card .dash-text-action { justify-content: space-between; width: 100%; min-height: 22px; }
@@ -1998,6 +1998,12 @@ body {
 @media (max-width: 620px) { .dash-chart-card { padding: 16px; } .dash-chart-frame { height: 180px; min-height: 180px; } }
 
 .student-dashboard-view { --student-ink: #243b4a; --student-muted: #7a858a; --student-line: rgba(36, 59, 74, .1); gap: 16px; }
+.dashboard-feature-view { width: calc(100% - 48px); max-width: none; margin-inline: auto; }
+.dashboard-feature-view > .pulse-overview-heading { padding-inline: 20px; }
+.dashboard-feature-view .pulse-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .dashboard-feature-view { width: 100%; } }
+@media (max-width: 1100px) { .dashboard-feature-view .pulse-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .dashboard-feature-view .pulse-metric-grid { grid-template-columns: 1fr; } }
 .student-view-heading { align-items: flex-start; }
 .student-view-heading .pulse-intro { max-width: 660px; }
 .student-sample-tag { flex: 0 0 auto; padding: 8px 11px; border: 1px solid rgba(86, 121, 108, .2); border-radius: 999px; background: rgba(255, 255, 255, .52); color: #547766; font-size: 10px; font-weight: 700; }
