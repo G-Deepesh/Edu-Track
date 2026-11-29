@@ -367,15 +367,14 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 }
 @media (max-width: 600px) { .content-header { flex-direction:column; gap:15px; }.header-actions { width:100%; }.stats-grid { grid-template-columns:1fr; }.stat-card { padding:14px 17px; }.hero-card { min-height:330px; }.hero-copy { max-width:100%; }.hero-card h2 { font-size:36px; }.hero-visual { opacity:.3; right:-100px; top:55px; }.ticket-tag,.priority { display:none; }.tickets-card,.channels-card { padding:19px 16px; }.content-footer { flex-direction:column; gap:10px; }.mobile-topbar { margin-bottom:3px; } }
   .dark { color-scheme: light; }
-  .app-shell.text-style-modern { font-family: Arial, Helvetica, sans-serif; }
-  .app-shell.text-style-classic { font-family: Georgia, 'Times New Roman', serif; }
-  .app-shell.text-style-classic .nav-item,
-  .app-shell.text-style-classic button,
-  .app-shell.text-style-classic input { letter-spacing: .01em; }
-  .app-shell.text-style-friendly { font-family: 'Trebuchet MS', Arial, sans-serif; }
-  .app-shell.text-style-friendly .nav-item,
-  .app-shell.text-style-friendly button,
-  .app-shell.text-style-friendly input { letter-spacing: .015em; }
+  .app-shell.text-style-modern { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.48; letter-spacing: 0; }
+  .app-shell.text-style-friendly { font-family: ui-rounded, 'Trebuchet MS', 'Verdana', sans-serif; line-height: 1.62; letter-spacing: .012em; }
+  .app-shell.text-style-professional { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; line-height: 1.5; letter-spacing: .003em; }
+  .app-shell :is(button, input, select, textarea) { font-family: inherit; }
+  .app-shell.text-style-friendly :is(button, input, select, textarea) { letter-spacing: .012em; }
+  .app-shell.text-style-professional :is(button, input, select, textarea) { letter-spacing: .005em; }
+  .app-shell.text-style-friendly :is(h1, h2, h3, h4) { letter-spacing: -.025em; }
+  .app-shell.text-style-professional :is(h1, h2, h3, h4) { letter-spacing: -.02em; font-weight: 650; }
   .hero-lucent-logo { margin: 24px 0 20px; }
   .hero-copy > .hero-lucent-logo { align-self: flex-start; }
   .app-shell.text-style-friendly h2,
@@ -396,8 +395,10 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .profile-dashboard-popover { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid rgba(255,255,255,.8); border-radius: 18px; background: linear-gradient(145deg, rgba(255,255,255,.5), rgba(255,255,255,.24)); box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 12px 26px rgba(64,75,89,.08); backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35); animation: profile-glass-reveal .22s ease-out; }
 @keyframes profile-glass-reveal { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .profile-dashboard-popover { animation: none; } }
+.dashboard-profile-editor { display: grid; gap: 8px; min-width: 0; margin: 4px 0 0; padding: 8px 9px 10px; border: 0; border-top: 1px solid rgba(122,85,49,.14); }
+.dashboard-profile-editor input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid rgba(255,255,255,.8); border-radius: 10px; background: rgba(255,255,255,.46); color: #40372c; font: inherit; font-size: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.dashboard-profile-editor input:focus-visible { outline: 2px solid #765838; outline-offset: 2px; border-color: rgba(118,88,56,.45); }
 .dashboard-copy-tone { min-width: 0; margin: 4px 0 0; padding: 8px 9px 0; border: 0; border-top: 1px solid rgba(122,85,49,.12); }
-.dashboard-copy-tone legend { padding: 0; color: #765838; font-size: 9px; font-weight: 700; }
 .dashboard-copy-tone-options { display: flex; gap: 5px; margin-top: 5px; }
 .dashboard-copy-tone-options label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; flex: 1; padding: 6px 4px; border: 1px solid rgba(122,85,49,.16); border-radius: 9px; background: rgba(255,255,255,.24); color: #6f5b3e; cursor: pointer; font-size: 8px; }
 .dashboard-copy-tone-options label.selected { border-color: rgba(122,85,49,.48); background: rgba(255,255,255,.72); color: #4b3b22; }

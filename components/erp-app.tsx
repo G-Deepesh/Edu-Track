@@ -109,14 +109,15 @@ const initialAnalyticsTickets = [
 ]
 type AnalyticsTicket = (typeof initialAnalyticsTickets)[number]
 type DashboardProfileId = 'donor' | 'hospital' | 'bloodBank' | 'hod'
-type DashboardProfile = { name: string; occupation: string; textStyle: 'Modern' | 'Classic' | 'Friendly' }
+type DashboardProfile = { name: string; occupation: string }
 
 const initialDashboardProfiles: Record<DashboardProfileId, DashboardProfile> = {
-  donor: { name: 'Alex Morgan', occupation: 'Student', textStyle: 'Modern' },
-  hospital: { name: 'Avery Patel', occupation: 'Faculty member', textStyle: 'Modern' },
-  bloodBank: { name: 'Jordan Davis', occupation: 'Class teacher', textStyle: 'Modern' },
-  hod: { name: 'Taylor Morgan', occupation: 'Head of Department', textStyle: 'Modern' },
+  donor: { name: 'Alex Morgan', occupation: 'Student' },
+  hospital: { name: 'Avery Patel', occupation: 'Faculty member' },
+  bloodBank: { name: 'Jordan Davis', occupation: 'Class teacher' },
+  hod: { name: 'Taylor Morgan', occupation: 'Head of Department' },
 }
+
 
 type DashboardSubfeature = { label: string; description: string }
 type DashboardFeature = { label: string; icon: typeof Inbox; badge?: string; description: string; cards: { label: string; value: string; note: string }[]; children?: DashboardSubfeature[]; guidance?: DashboardSubfeature[] }
@@ -202,10 +203,17 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
   const [activeSubfeatureLabel, setActiveSubfeatureLabel] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(previewMode ? 'donor' : roleProfile)
+  const [profileNameOverrides, setProfileNameOverrides] = useState<Partial<Record<DashboardProfileId, string>>>({})
+  const [profileOccupationOverrides, setProfileOccupationOverrides] = useState<Partial<Record<DashboardProfileId, string>>>({})
   const [copyTone, setCopyTone] = useState<'friendly' | 'modern' | 'professional'>('friendly')
-  const activeProfile = selectedProfile === roleProfile
+  const activeProfileBase = selectedProfile === roleProfile
     ? { ...initialDashboardProfiles[roleProfile], name: userName }
     : initialDashboardProfiles[selectedProfile]
+  const activeProfile = {
+    ...activeProfileBase,
+    name: profileNameOverrides[selectedProfile] ?? activeProfileBase.name,
+    occupation: profileOccupationOverrides[selectedProfile] ?? activeProfileBase.occupation,
+  }
   const selectedDashboardLabel = dashboardProfileOptions.find((profile) => profile.id === selectedProfile)?.label ?? 'Student Dashboard'
   const liveDataEnabled = !previewMode && selectedProfile === roleProfile
   const selectedDashboardSection = dashboardSections[selectedProfile]
@@ -314,7 +322,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
   }
 
   return (
-    <main className={`app-shell text-style-${activeProfile.textStyle.toLowerCase()} ${pulseDashboardPages.includes(active) ? 'pulse-shell' : ''} ${demoDialogOpen ? 'demo-open' : ''}`}>
+    <main className={`app-shell text-style-${copyTone} ${pulseDashboardPages.includes(active) ? 'pulse-shell' : ''} ${demoDialogOpen ? 'demo-open' : ''}`}>
       <div className="aurora aurora-one" />
       <div className="aurora aurora-two" />
       <div className="mobile-topbar glass-panel">
@@ -345,8 +353,13 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
                 </button>
               })}
             </div>
+            <fieldset className="dashboard-profile-editor">
+              <label className="sr-only" htmlFor="profile-display-name">Display name</label>
+              <input id="profile-display-name" type="text" name="displayName" placeholder="Name" autoComplete="name" maxLength={60} value={activeProfile.name} onChange={(event) => setProfileNameOverrides((current) => ({ ...current, [selectedProfile]: event.target.value }))} />
+              <label className="sr-only" htmlFor="profile-occupation">Occupation</label>
+              <input id="profile-occupation" type="text" name="occupation" placeholder="Occupation" autoComplete="organization-title" maxLength={60} value={activeProfile.occupation} onChange={(event) => setProfileOccupationOverrides((current) => ({ ...current, [selectedProfile]: event.target.value }))} />
+            </fieldset>
             {previewMode && <fieldset className="dashboard-copy-tone">
-              <legend>Text style</legend>
               <div className="dashboard-copy-tone-options">
                 {([
                   { id: 'friendly', label: 'Friendly' },
