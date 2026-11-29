@@ -202,8 +202,40 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 
 .dash-overview { width: 100%; max-width: none; margin: 0 auto; padding: 12px 0 40px; color: #302b27; }
 @media (min-width: 901px) { .app-shell .content-area { padding-inline: 0; } }
+.hospital-overview { width: min(calc(100% - 48px), 1480px); }
 .hospital-overview .dash-feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hospital-overview .dash-alerts-card .dash-feature-grid { grid-template-columns: 1fr; gap: 2px; }
+.hospital-overview .faculty-metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.faculty-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.faculty-class-list, .faculty-schedule-list { display: flex; flex-direction: column; gap: 8px; margin: 17px 0 13px; }
+.faculty-class-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 14px; background: rgba(255, 255, 255, .54); }
+.faculty-class-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 11px; background: #eaf4ef; color: #347767; }
+.faculty-class-icon svg { width: 16px; }
+.faculty-class-copy, .faculty-schedule-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.faculty-class-copy strong, .faculty-schedule-copy strong { color: #352f2a; font-size: 11px; }
+.faculty-class-copy small, .faculty-schedule-copy small { overflow: hidden; color: #82766a; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.faculty-class-room { margin-left: auto; color: #786c60; font-size: 9px; text-align: right; }
+.faculty-session-count { flex: 0 0 auto; padding: 7px 10px; border-radius: 999px; background: #eaf4ef; color: #347767; font-size: 9px; font-weight: 700; }
+.faculty-schedule-row { display: grid; grid-template-columns: 66px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 11px 10px; border-radius: 14px; background: rgba(255, 255, 255, .54); }
+.faculty-schedule-row time { color: #71665a; font-size: 9px; font-weight: 700; }
+.faculty-schedule-status { padding: 6px 8px; border-radius: 999px; background: #f2eee6; color: #786c60; font-size: 8px; font-weight: 700; white-space: nowrap; }
+.faculty-schedule-status.is-next { background: #f9e8e6; color: #a84950; }
+.faculty-attendance-card { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.5fr); align-items: center; gap: 18px; }
+.faculty-attendance-score { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.faculty-attendance-score strong { color: #347767; font-size: 36px; letter-spacing: -.06em; }
+.faculty-attendance-score span { color: #82766a; font-size: 10px; }
+.faculty-attendance-overview { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; }
+.faculty-attendance-progress { display: block; width: 100%; height: 8px; overflow: hidden; appearance: none; border: 0; border-radius: 99px; background: #e9eee9; }
+.faculty-attendance-progress::-webkit-progress-bar { border-radius: 99px; background: #e9eee9; }
+.faculty-attendance-progress::-webkit-progress-value { border-radius: 99px; background: linear-gradient(90deg, #4b9079, #83b79d); }
+.faculty-attendance-progress::-moz-progress-bar { border-radius: 99px; background: linear-gradient(90deg, #4b9079, #83b79d); }
+.faculty-attendance-stats { display: flex; justify-content: space-between; gap: 10px; margin-top: 9px; color: #82766a; font-size: 9px; }
+.faculty-attendance-stats strong { color: #352f2a; }
+.faculty-quick-links { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; }
+.faculty-quick-links .dash-card-eyebrow { margin-right: auto; }
+@media (max-width: 1100px) { .hospital-overview .faculty-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .hospital-overview { width: calc(100% - 32px); } .faculty-overview-grid { grid-template-columns: 1fr; } .faculty-attendance-card, .faculty-quick-links { grid-column: auto; } .faculty-attendance-card { grid-template-columns: 1fr; gap: 12px; } }
+@media (max-width: 520px) { .hospital-overview .faculty-metric-grid { grid-template-columns: 1fr 1fr; } .faculty-attendance-overview { grid-template-columns: 1fr; gap: 12px; } .faculty-quick-links { flex-wrap: wrap; gap: 10px 18px; } .faculty-quick-links .dash-card-eyebrow { flex-basis: 100%; } .faculty-schedule-row { grid-template-columns: 62px minmax(0, 1fr); } .faculty-schedule-status { grid-column: 2; justify-self: start; } }
 .hospital-overview .dash-alerts-card .dash-text-action { justify-content: space-between; width: 100%; min-height: 22px; }
 .app-shell.pulse-shell .dash-overview .dash-overview-card,
 .app-shell.pulse-shell .dash-overview .dash-overview-metric { border: 0; }

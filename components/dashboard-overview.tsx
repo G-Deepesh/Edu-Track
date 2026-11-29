@@ -104,14 +104,63 @@ function DonorOverview({ name, onNavigate }: { name: string; onNavigate: (sectio
 }
 
 function HospitalOverview({ name, onNavigate }: { name: string; onNavigate: (section: string) => void }) {
+  const classes = [
+    { subject: 'Mathematics', group: 'Grade 10 · Section A', room: 'Room 204' },
+    { subject: 'Physics', group: 'Grade 11 · Section B', room: 'Science Lab 2' },
+    { subject: 'Biology', group: 'Grade 9 · Section C', room: 'Room 118' },
+    { subject: 'English', group: 'Grade 8 · Section A', room: 'Room 102' },
+  ]
+  const schedule = [
+    { time: '10:30 AM', subject: 'Mathematics', group: 'Grade 10 · Section A', room: 'Room 204', status: 'Next up', tone: 'next' },
+    { time: '1:00 PM', subject: 'Physics', group: 'Grade 11 · Section B', room: 'Science Lab 2', status: 'Upcoming', tone: '' },
+    { time: '3:00 PM', subject: 'Biology', group: 'Grade 9 · Section C', room: 'Room 118', status: 'Upcoming', tone: '' },
+  ]
+
   return <section className="dash-overview hospital-overview" aria-label="Faculty dashboard overview">
-    <OverviewHeader eyebrow="FACULTY OVERVIEW" title="Teaching starts with readiness" detail={`${name} · Your classes and academic coordination, all in one place.`} icon={Hospital}/>
-    <div className="dash-sample-note">Academic overview <span>•</span> Figures shown here are illustrative sample data.</div>
-    <div className="dash-metric-grid"><Metric label="Active classes" value="4" detail="Across your teaching schedule" icon={BookOpen}/><Metric label="Attendance today" value="92%" detail="Illustrative daily average" icon={CalendarDays} tone="green"/><Metric label="Items to review" value="3" detail="Academic follow-ups" icon={Activity} tone="red"/></div>
-    <div className="dash-feature-grid">
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">TEACHING SCHEDULE</p><h2>My Classes</h2><p>Review your assigned classes and upcoming sessions.</p></div><BookOpen /></div><p>Mathematics · Today at 10:30 AM<br/>Physics · Today at 1:00 PM</p><button type="button" className="dash-text-action" onClick={() => onNavigate('My Classes')}>View my classes <ArrowRight /></button></section>
-      <section className="dash-overview-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE</p><h2>Attendance Records</h2><p>Review class attendance and identify follow-ups.</p></div><CalendarDays /></div><p>92% average attendance<br/>6 students may need follow-up</p><button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Records')}>View attendance records <ArrowRight /></button></section>
-      <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">ACADEMIC WORKSPACE</p><h2>Keep your teaching day organized</h2><p>Open your timetable, notes, and faculty updates.</p></div><Clock3 /></div><div className="dash-feature-grid"><button type="button" className="dash-text-action" onClick={() => onNavigate('Timetable')}>Open timetable <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Open academic notes <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('Notifications')}>View notifications <ArrowRight /></button><button type="button" className="dash-text-action" onClick={() => onNavigate('My Profile')}>Manage my profile <ArrowRight /></button></div></section>
+    <OverviewHeader eyebrow="FACULTY OVERVIEW" title="Your teaching day, in focus" detail={`Welcome, ${name.split(' ')[0]}. Your classes, schedule, and attendance at a glance.`} icon={Hospital} />
+    <div className="dash-sample-note">Today&apos;s faculty snapshot <span>•</span> Figures and class details are illustrative sample data.</div>
+    <div className="dash-metric-grid faculty-metric-grid">
+      <Metric label="Assigned classes" value="4" detail="Across your teaching roster" icon={BookOpen} />
+      <Metric label="Sessions today" value="3" detail="Your next class is at 10:30 AM" icon={CalendarDays} />
+      <Metric label="Attendance today" value="92%" detail="46 of 50 students present" icon={CheckCircle2} tone="green" />
+      <Metric label="Follow-ups" value="6" detail="Students below attendance target" icon={AlertTriangle} tone="red" />
+    </div>
+    <div className="faculty-overview-grid">
+      <section className="dash-overview-card faculty-classes-card" aria-labelledby="faculty-classes-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">YOUR TEACHING ROSTER</p><h2 id="faculty-classes-title">Assigned classes</h2><p>Classes and rooms you teach this term.</p></div><BookOpen aria-hidden="true" /></div>
+        <div className="faculty-class-list">
+          {classes.map(({ subject, group, room }) => <article className="faculty-class-row" key={subject}>
+            <span className="faculty-class-icon"><BookOpen aria-hidden="true" /></span>
+            <span className="faculty-class-copy"><strong>{subject}</strong><small>{group}</small></span>
+            <span className="faculty-class-room">{room}</span>
+          </article>)}
+        </div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('My Classes')}>View all classes <ArrowRight aria-hidden="true" /></button>
+      </section>
+      <section className="dash-overview-card faculty-schedule-card" aria-labelledby="faculty-schedule-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">TODAY&apos;S SCHEDULE</p><h2 id="faculty-schedule-title">Your sessions</h2><p>Three classes planned for today.</p></div><span className="faculty-session-count">3 sessions</span></div>
+        <div className="faculty-schedule-list">
+          {schedule.map(({ time, subject, group, room, status, tone }) => <article className="faculty-schedule-row" key={`${time}-${subject}`}>
+            <time>{time}</time>
+            <span className="faculty-schedule-copy"><strong>{subject}</strong><small>{group} · {room}</small></span>
+            <span className={`faculty-schedule-status ${tone === 'next' ? 'is-next' : ''}`}>{status}</span>
+          </article>)}
+        </div>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Timetable')}>Open full timetable <ArrowRight aria-hidden="true" /></button>
+      </section>
+      <section className="dash-overview-card faculty-attendance-card" aria-labelledby="faculty-attendance-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE SUMMARY</p><h2 id="faculty-attendance-title">A strong start today</h2><p>Daily attendance across your assigned classes.</p></div><CalendarDays aria-hidden="true" /></div>
+        <div className="faculty-attendance-overview">
+          <div className="faculty-attendance-score"><strong>92%</strong><span>present today</span></div>
+          <div className="faculty-attendance-detail"><progress className="faculty-attendance-progress" max={100} value={92} aria-label="Today's attendance: 92 percent">92%</progress><div className="faculty-attendance-stats"><span><strong>46</strong> present</span><span><strong>4</strong> absent</span><span><strong>6</strong> need follow-up</span></div></div>
+          <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Records')}>Review attendance <ArrowRight aria-hidden="true" /></button>
+        </div>
+      </section>
+      <section className="dash-overview-card faculty-quick-links" aria-label="Faculty quick links">
+        <p className="dash-card-eyebrow">QUICK ACCESS</p>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Academic notes <ArrowRight aria-hidden="true" /></button>
+        <button type="button" className="dash-text-action" onClick={() => onNavigate('Notifications')}>Faculty updates <ArrowRight aria-hidden="true" /></button>
+      </section>
     </div>
   </section>
 }
