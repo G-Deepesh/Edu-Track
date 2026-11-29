@@ -68,6 +68,39 @@
 .academic-note-card h3, .academic-observation-card h3 { margin:12px 0 6px; color:#403722; font-size:14px; }
 .academic-note-card p, .academic-observation-card p { margin:0; color:#766443; font-size:12px; line-height:1.6; }
 .class-roster-table td small { display:block; margin-top:4px; color:#887653; font-size:10px; }
+.class-teacher-view-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; padding-bottom:12px; border-bottom:1px solid rgba(96,76,43,.12); }
+.class-teacher-view-tabs button { border:1px solid transparent; border-radius:999px; padding:9px 14px; background:transparent; color:#766443; font:inherit; font-size:11px; cursor:pointer; }
+.class-teacher-view-tabs button:hover { background:rgba(84,143,127,.08); }
+.class-teacher-view-tabs button.active { border-color:rgba(52,139,119,.2); background:#e7f4ef; color:#247562; font-weight:650; }
+.class-teacher-view-tabs button:focus-visible { outline:2px solid #328c76; outline-offset:2px; }
+.class-teacher-feature-content .pulse-overview-heading { display:none; }
+.class-timetable-panel { padding:20px; }
+.class-timetable-tabs { display:flex; gap:8px; margin-bottom:22px; padding-bottom:12px; border-bottom:1px solid rgba(96,76,43,.12); }
+.class-timetable-tabs button { border:1px solid transparent; border-radius:999px; padding:9px 15px; background:transparent; color:#766443; font:inherit; font-size:12px; cursor:pointer; }
+.class-timetable-tabs button:hover { background:rgba(84,143,127,.08); }
+.class-timetable-tabs button.active { border-color:rgba(52,139,119,.2); background:#e7f4ef; color:#247562; font-weight:650; }
+.class-timetable-tabs button:focus-visible { outline:2px solid #328c76; outline-offset:2px; }
+.class-timetable-panel .pulse-section-heading { margin-bottom:16px; }
+.class-week-schedule { display:flex; flex-direction:column; gap:12px; }
+.class-week-day { display:grid; grid-template-columns:125px minmax(0,1fr); gap:14px; padding:14px; border:1px solid rgba(96,76,43,.1); border-radius:14px; background:rgba(255,255,255,.35); }
+.class-week-day h3 { margin:3px 0 0; color:#34534c; font-size:13px; }
+.class-day-lessons { display:grid; grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:8px; }
+.class-schedule-lesson { display:flex; gap:10px; align-items:flex-start; min-width:0; padding:10px; border-radius:10px; background:rgba(231,244,239,.75); }
+.class-schedule-lesson time { flex:none; color:#5f8076; font-size:10px; font-variant-numeric:tabular-nums; }
+.class-schedule-lesson div { display:flex; flex-direction:column; gap:3px; }
+.class-schedule-lesson strong { color:#304941; font-size:11px; }
+.class-schedule-lesson span { color:#82918c; font-size:10px; }
+.class-subject-schedule { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.class-subject-card { min-width:0; padding:15px; border:1px solid rgba(96,76,43,.1); border-radius:14px; background:rgba(255,255,255,.35); }
+.class-subject-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.class-subject-heading h3 { margin:0; color:#304941; font-size:14px; }
+.class-subject-heading span,.class-subject-card p { color:#82918c; font-size:10px; }
+.class-subject-card p { margin:6px 0 12px; }
+.class-subject-card ul { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none; }
+.class-subject-card li { display:grid; grid-template-columns:1fr 1.15fr .7fr; gap:8px; padding-top:8px; border-top:1px solid rgba(96,76,43,.09); color:#766443; font-size:10px; }
+.class-subject-card li strong { color:#34534c; }
+@media (max-width: 720px) { .class-week-day { grid-template-columns:1fr; } .class-subject-schedule { grid-template-columns:1fr; } }
+@media (max-width: 480px) { .class-timetable-tabs { gap:4px; } .class-timetable-tabs button { padding:8px 10px; font-size:11px; } .class-subject-card li { grid-template-columns:1fr 1fr; } .class-subject-card li span:last-child { grid-column:2; } }
 .class-alert-list { display:flex; flex-direction:column; gap:12px; }
 .class-alert-card { display:flex; align-items:flex-start; gap:14px; padding:16px; border:1px solid rgba(96,76,43,.1); border-radius:13px; background:rgba(255,255,255,.34); }
 .class-alert-icon { display:grid; width:36px; height:36px; flex:none; place-items:center; border-radius:11px; }

@@ -173,6 +173,7 @@ const dashboardSections: Record<DashboardProfileId, { title: string; items: Dash
 
 export default function Page() {
   const [active, setActive] = useState('Overview')
+  const [activeSubfeatureLabel, setActiveSubfeatureLabel] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>('hospital')
@@ -180,12 +181,13 @@ export default function Page() {
   const activeProfile = dashboardProfiles[selectedProfile]
   const selectedDashboardSection = dashboardSections[selectedProfile]
   const activeFeature = selectedDashboardSection.items.find((item) => item.label === active || item.children?.some((child) => child.label === active))
-  const activeSubfeature = activeFeature?.children?.find((child) => child.label === active)
+  const activeSubfeature = activeFeature?.children?.find((child) => child.label === activeSubfeatureLabel) ?? activeFeature?.children?.find((child) => child.label === active)
   const relatedDestinations = relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []
   const isDashboardFeature = Boolean(activeFeature)
   const navigateToDashboardFeature = (destination: DashboardDestination) => {
     setSelectedProfile(destination.profile)
     setActive(destination.label)
+    setActiveSubfeatureLabel(null)
     setSidebarOpen(false)
   }
   const quickAlert = {
@@ -269,7 +271,15 @@ export default function Page() {
   }
 
   const selectItem = (label: string) => {
-    setActive(label)
+    const selectedItem = selectedDashboardSection.items.find((item) => item.label === label)
+    const parentItem = selectedDashboardSection.items.find((item) => item.children?.some((child) => child.label === label))
+    if (selectedProfile === 'bloodBank' && parentItem) {
+      setActive(parentItem.label)
+      setActiveSubfeatureLabel(label)
+    } else {
+      setActive(label)
+      setActiveSubfeatureLabel(selectedProfile === 'bloodBank' && selectedItem?.children?.length ? selectedItem.children[0].label : null)
+    }
     setSidebarOpen(false)
   }
 
@@ -295,7 +305,7 @@ export default function Page() {
         {profileOpen && <div className="profile-settings glass-panel">
           <p className="profile-settings-title">Choose dashboard</p>
           <div className="dashboard-profile-list" role="group" aria-label="Dashboard profiles">
-            {dashboardProfileOptions.map((profile) => { const ProfileIcon = profile.icon; const profileData = dashboardProfiles[profile.id]; return <button type="button" key={profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} aria-pressed={selectedProfile === profile.id} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setProfileOpen(false) }}><span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span><span><strong>{profile.label}</strong><small>{profileData.occupation}</small></span>{selectedProfile === profile.id && <Check aria-label="Selected" />}</button> })}
+            {dashboardProfileOptions.map((profile) => { const ProfileIcon = profile.icon; const profileData = dashboardProfiles[profile.id]; return <button type="button" key={profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} aria-pressed={selectedProfile === profile.id} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null); setProfileOpen(false) }}><span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span><span><strong>{profile.label}</strong><small>{profileData.occupation}</small></span>{selectedProfile === profile.id && <Check aria-label="Selected" />}</button> })}
           </div>
           <p className="profile-settings-title">Profile settings</p>
           <label>Name<input value={activeProfile.name} onChange={(event) => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], name: event.target.value } }))} /></label>
@@ -304,7 +314,7 @@ export default function Page() {
         </div>}
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <NavGroup title="Main" items={mainItems.map((item) => item.label === 'Inbox' ? { ...item, badge: String(analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90).length) } : item)} active={active} onSelect={selectItem} />
-          <NavGroup title={selectedDashboardSection.title} items={selectedDashboardSection.items} active={active} onSelect={selectItem} />
+          <NavGroup title={selectedDashboardSection.title} items={selectedDashboardSection.items} active={active} onSelect={selectItem} hideChildren={selectedProfile === 'bloodBank'} />
           <NavGroup title="HELP & SUPPORT" items={channelItems} active={active} onSelect={selectItem} />
         </nav>
 
@@ -317,7 +327,7 @@ export default function Page() {
           <div className="brand-pill"><img src="/pulse-share-wordmark-black.png" alt="Pulse Share" /></div>
         </div>
         <div className="dashboard-content">
-          {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onDonorNameChange={(name) => setDashboardProfiles((current) => ({ ...current, donor: { ...current.donor, name } }))} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
+          {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onSelectSubfeature={setActiveSubfeatureLabel} onDonorNameChange={(name) => setDashboardProfiles((current) => ({ ...current, donor: { ...current.donor, name } }))} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
           <section className="hero-card glass-panel">
             <div className="hero-copy">
               <h2>Every conversation,<br /><em>understood.</em></h2>
@@ -516,6 +526,33 @@ function ClassTeacherAttendance({ feature, profileTitle, profileName, subfeature
   </section>
 }
 
+function ClassTeacherTimetable({ feature, profileTitle, profileName }: { feature: DashboardFeature; profileTitle: string; profileName: string }) {
+  const [view, setView] = useState<'class' | 'subject'>('class')
+  const week = [
+    { day: 'Monday', lessons: [{ time: '8:30 – 9:20', subject: 'Science', room: 'Room 12' }, { time: '9:30 – 10:20', subject: 'English', room: 'Room 8' }, { time: '10:30 – 11:20', subject: 'Mathematics', room: 'Room 12' }] },
+    { day: 'Tuesday', lessons: [{ time: '8:30 – 9:20', subject: 'Mathematics', room: 'Room 12' }, { time: '9:30 – 10:20', subject: 'History', room: 'Room 6' }, { time: '11:30 – 12:20', subject: 'Science', room: 'Lab 2' }] },
+    { day: 'Wednesday', lessons: [{ time: '9:30 – 10:20', subject: 'English', room: 'Room 8' }, { time: '10:30 – 11:20', subject: 'Science', room: 'Room 12' }, { time: '1:00 – 1:50', subject: 'Mathematics', room: 'Room 12' }] },
+    { day: 'Thursday', lessons: [{ time: '8:30 – 9:20', subject: 'History', room: 'Room 6' }, { time: '10:30 – 11:20', subject: 'Mathematics', room: 'Room 12' }, { time: '11:30 – 12:20', subject: 'English', room: 'Room 8' }] },
+    { day: 'Friday', lessons: [{ time: '8:30 – 9:20', subject: 'Science', room: 'Lab 2' }, { time: '9:30 – 10:20', subject: 'Mathematics', room: 'Room 12' }, { time: '1:00 – 1:50', subject: 'English', room: 'Room 8' }] },
+  ]
+  const subjectSchedule = [
+    { subject: 'Mathematics', teacher: profileName, sessions: [{ day: 'Monday', time: '10:30 – 11:20', room: 'Room 12' }, { day: 'Tuesday', time: '8:30 – 9:20', room: 'Room 12' }, { day: 'Wednesday', time: '1:00 – 1:50', room: 'Room 12' }, { day: 'Thursday', time: '10:30 – 11:20', room: 'Room 12' }, { day: 'Friday', time: '9:30 – 10:20', room: 'Room 12' }] },
+    { subject: 'Science', teacher: profileName, sessions: [{ day: 'Monday', time: '8:30 – 9:20', room: 'Room 12' }, { day: 'Tuesday', time: '11:30 – 12:20', room: 'Lab 2' }, { day: 'Wednesday', time: '10:30 – 11:20', room: 'Room 12' }, { day: 'Friday', time: '8:30 – 9:20', room: 'Lab 2' }] },
+    { subject: 'English', teacher: profileName, sessions: [{ day: 'Monday', time: '9:30 – 10:20', room: 'Room 8' }, { day: 'Wednesday', time: '9:30 – 10:20', room: 'Room 8' }, { day: 'Thursday', time: '11:30 – 12:20', room: 'Room 8' }, { day: 'Friday', time: '1:00 – 1:50', room: 'Room 8' }] },
+    { subject: 'History', teacher: profileName, sessions: [{ day: 'Tuesday', time: '9:30 – 10:20', room: 'Room 6' }, { day: 'Thursday', time: '8:30 – 9:20', room: 'Room 6' }] },
+  ]
+
+  return <section className="pulse-overview dashboard-feature-view attendance-dashboard-view" aria-labelledby="class-timetable-title">
+    <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />{profileTitle.toUpperCase()}</p><h1 id="class-timetable-title">{feature.label}</h1><p className="pulse-intro">{feature.description}</p></div><span className="pulse-ai-chip"><CalendarDays aria-hidden="true" />{profileName}</span></header>
+    <div className="pulse-demo-note" role="note"><span className="pulse-demo-badge">Sample schedule</span> Illustrative schedule for Class 10 · Section A. Confirm room and period changes with your school.</div>
+    <div className="pulse-metric-grid attendance-metrics" aria-label="Timetable summary"><article className="pulse-metric-card"><div className="pulse-metric-top"><span>Teaching days</span></div><strong className="pulse-metric-value">5</strong><div className="pulse-metric-foot"><span>Monday to Friday</span></div></article><article className="pulse-metric-card"><div className="pulse-metric-top"><span>Subjects</span></div><strong className="pulse-metric-value">4</strong><div className="pulse-metric-foot"><span>Across your class schedule</span></div></article><article className="pulse-metric-card"><div className="pulse-metric-top"><span>Next class</span></div><strong className="pulse-metric-value">Science</strong><div className="pulse-metric-foot"><span>Today · 10:30 AM · Room 12</span></div></article></div>
+    <section className="pulse-panel class-timetable-panel" aria-label="Timetable views">
+      <div className="class-timetable-tabs" role="tablist" aria-label="Timetable views"><button type="button" role="tab" id="class-schedule-tab" aria-selected={view === 'class'} aria-controls="class-schedule-panel" className={view === 'class' ? 'active' : ''} onClick={() => setView('class')}>Class schedule</button><button type="button" role="tab" id="subject-schedule-tab" aria-selected={view === 'subject'} aria-controls="subject-schedule-panel" className={view === 'subject' ? 'active' : ''} onClick={() => setView('subject')}>Subject-wise schedule</button></div>
+      {view === 'class' ? <div id="class-schedule-panel" role="tabpanel" aria-labelledby="class-schedule-tab"><div className="pulse-section-heading"><div><p className="pulse-kicker">WEEK AT A GLANCE</p><h2>Class schedule</h2><p>Your lessons arranged by day, time, and classroom.</p></div></div><div className="class-week-schedule">{week.map(({ day, lessons }) => <article className="class-week-day" key={day}><h3>{day}</h3><div className="class-day-lessons">{lessons.map((lesson) => <div className="class-schedule-lesson" key={`${day}-${lesson.time}`}><time>{lesson.time}</time><div><strong>{lesson.subject}</strong><span>{lesson.room} · Class 10 A</span></div></div>)}</div></article>)}</div></div> : <div id="subject-schedule-panel" role="tabpanel" aria-labelledby="subject-schedule-tab"><div className="pulse-section-heading"><div><p className="pulse-kicker">SUBJECT BREAKDOWN</p><h2>Subject-wise schedule</h2><p>See when and where each subject meets during the week.</p></div></div><div className="class-subject-schedule">{subjectSchedule.map((item) => <article className="class-subject-card" key={item.subject}><div className="class-subject-heading"><h3>{item.subject}</h3><span>{item.sessions.length} sessions this week</span></div><p>Teacher: {item.teacher}</p><ul>{item.sessions.map((session) => <li key={`${item.subject}-${session.day}`}><strong>{session.day}</strong><span>{session.time}</span><span>{session.room}</span></li>)}</ul></article>)}</div></div>}
+    </section>
+  </section>
+}
+
 function ClassTeacherNotifications({ feature, profileTitle, profileName, subfeature }: { feature: DashboardFeature; profileTitle: string; profileName: string; subfeature?: DashboardSubfeature }) {
   const title = subfeature?.label ?? 'Student alerts'
   const alerts = [
@@ -619,14 +656,32 @@ function ClassTeacherShortage({ feature, profileTitle, profileName, subfeature }
   </section>
 }
 
-function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onDonorNameChange }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onDonorNameChange: (name: string) => void }) {
+function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void }) {
   if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
-  if (profileId === 'bloodBank' && feature.label === 'Attendance Monitoring') return <ClassTeacherAttendance feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={subfeature} />
-  if (profileId === 'bloodBank' && feature.label === 'Reports') return <ClassTeacherReports feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={subfeature} />
-  if (profileId === 'bloodBank' && feature.label === 'Academic Notes') return <ClassTeacherAcademicNotes feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={subfeature} />
-  if (profileId === 'bloodBank' && feature.label === 'Notifications') return <ClassTeacherNotifications feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={subfeature} />
-  if (profileId === 'bloodBank' && feature.label === 'Attendance Shortage') return <ClassTeacherShortage feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={subfeature} />
-  if (profileId === 'bloodBank' && feature.label === 'My Class') return <ClassTeacherMyClass feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={subfeature} />
+  if (profileId === 'bloodBank' && feature.label === 'Timetable') return <ClassTeacherTimetable feature={feature} profileTitle={profileTitle} profileName={profileName} />
+  if (profileId === 'bloodBank' && feature.children?.length) {
+    const selectedView = subfeature ?? feature.children[0]
+    const ParentFeatureIcon = feature.icon
+    const teacherContent = feature.label === 'Attendance Monitoring'
+      ? <ClassTeacherAttendance feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={selectedView} />
+      : feature.label === 'Reports'
+        ? <ClassTeacherReports feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={selectedView} />
+        : feature.label === 'Academic Notes'
+          ? <ClassTeacherAcademicNotes feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={selectedView} />
+          : feature.label === 'Notifications'
+            ? <ClassTeacherNotifications feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={selectedView} />
+            : feature.label === 'Attendance Shortage'
+              ? <ClassTeacherShortage feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={selectedView} />
+              : feature.label === 'My Class'
+                ? <ClassTeacherMyClass feature={feature} profileTitle={profileTitle} profileName={profileName} subfeature={selectedView} />
+                : null
+
+    return <section className="pulse-overview dashboard-feature-view class-teacher-parent-view" aria-labelledby="class-teacher-feature-title">
+      <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />{profileTitle.toUpperCase()}</p><h1 id="class-teacher-feature-title">{feature.label}</h1><p className="pulse-intro">{feature.description}</p></div><span className="pulse-ai-chip"><ParentFeatureIcon aria-hidden="true" />{profileName}</span></header>
+      <div className="class-teacher-view-tabs" role="tablist" aria-label={`${feature.label} views`}>{feature.children.map((child) => <button key={child.label} type="button" role="tab" aria-selected={selectedView.label === child.label} className={selectedView.label === child.label ? 'active' : ''} onClick={() => onSelectSubfeature(child.label)}>{child.label}</button>)}</div>
+      <div className="class-teacher-feature-content">{teacherContent}</div>
+    </section>
+  }
   const FeatureIcon = feature.icon
   const title = subfeature?.label ?? feature.label
   const description = subfeature?.description ?? feature.description
@@ -665,11 +720,11 @@ function DashboardFeatureView({ profileId, profileTitle, profileName, feature, s
   )
 }
 
-function NavGroup({ title, items, active, onSelect }: { title: string; items: (Pick<DashboardFeature, 'label' | 'icon'> & Partial<Pick<DashboardFeature, 'badge' | 'children'>>)[]; active: string; onSelect: (label: string) => void }) {
+function NavGroup({ title, items, active, onSelect, hideChildren = false }: { title: string; items: (Pick<DashboardFeature, 'label' | 'icon'> & Partial<Pick<DashboardFeature, 'badge' | 'children'>>)[]; active: string; onSelect: (label: string) => void; hideChildren?: boolean }) {
   const [collapsedMenus, setCollapsedMenus] = useState<Record<string, boolean>>({})
 
   return <div className="nav-group">{title && <p className="nav-label">{title}</p>}{items.map(({ label, icon: Icon, badge, children }) => {
-    const hasChildren = Boolean(children?.length)
+    const hasChildren = !hideChildren && Boolean(children?.length)
     const selectedGroup = active === label || Boolean(children?.some((child) => child.label === active))
     const expanded = hasChildren && selectedGroup && !collapsedMenus[label]
     const submenuId = `nav-submenu-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
