@@ -2027,8 +2027,8 @@ body {
 .student-remarks-field textarea, .student-form-grid input, .student-form-grid select { width: 100%; min-height: 39px; padding: 10px 12px; border: 1px solid rgba(36, 59, 74, .13); border-radius: 10px; outline: none; background: rgba(255, 255, 255, .72); color: var(--student-ink); font: inherit; font-size: 11px; }
 .student-remarks-field textarea { resize: vertical; line-height: 1.5; }
 .student-form-grid input:focus, .student-form-grid select:focus, .student-remarks-field textarea:focus { border-color: #73967c; box-shadow: 0 0 0 3px rgba(115, 150, 124, .14); }
-.student-profile-layout { display: grid; grid-template-columns: minmax(210px, .7fr) minmax(0, 2fr); align-items: stretch; gap: 14px; }
-.student-profile-summary { display: flex; flex-direction: column; align-items: center; padding: 23px 18px; text-align: center; }
+.student-profile-layout { display: grid; grid-template-columns: minmax(210px, .7fr) minmax(0, 2fr); align-items: start; gap: 14px; }
+.student-profile-summary { display: flex; flex-direction: column; align-items: center; align-self: start; padding: 23px 18px; text-align: center; }
 .student-profile-fields, .student-profile-fields > .student-panel { width: 100%; min-width: 0; box-sizing: border-box; }
 .student-profile-fields > .student-panel .student-form-grid { width: 100%; }
 .student-form-grid > label { min-width: 0; }
