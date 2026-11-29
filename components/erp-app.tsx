@@ -111,19 +111,19 @@ type AnalyticsTicket = (typeof initialAnalyticsTickets)[number]
 type DashboardProfileId = 'donor' | 'hospital' | 'bloodBank' | 'hod'
 type DashboardProfile = { name: string; occupation: string; textStyle: 'Modern' | 'Classic' | 'Friendly' }
 
+const dashboardProfileOptions = [
+  { id: 'donor', label: 'Student dashboard', icon: UserRound },
+  { id: 'hospital', label: 'Faculty dashboard', icon: Hospital },
+  { id: 'bloodBank', label: 'Class teacher dashboard', icon: BookOpen },
+  { id: 'hod', label: 'HOD Dashboard', icon: ClipboardCheck },
+] as const
+
 const initialDashboardProfiles: Record<DashboardProfileId, DashboardProfile> = {
   donor: { name: 'Alex Morgan', occupation: 'Student', textStyle: 'Modern' },
   hospital: { name: 'Avery Patel', occupation: 'Faculty member', textStyle: 'Modern' },
   bloodBank: { name: 'Jordan Davis', occupation: 'Class teacher', textStyle: 'Modern' },
   hod: { name: 'Taylor Morgan', occupation: 'Head of Department', textStyle: 'Modern' },
 }
-
-const dashboardProfileOptions: { id: DashboardProfileId; label: string; description: string }[] = [
-  { id: 'donor', label: 'Student', description: 'Student dashboard' },
-  { id: 'hospital', label: 'Faculty', description: 'Faculty dashboard' },
-  { id: 'bloodBank', label: 'Class teacher', description: 'Class teacher dashboard' },
-  { id: 'hod', label: 'Head of Department', description: 'HOD dashboard' },
-]
 
 type DashboardSubfeature = { label: string; description: string }
 type DashboardFeature = { label: string; icon: typeof Inbox; badge?: string; description: string; cards: { label: string; value: string; note: string }[]; children?: DashboardSubfeature[]; guidance?: DashboardSubfeature[] }
@@ -203,16 +203,18 @@ export default function ERPApp({ initialRole, userName, workspace }: { initialRo
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(roleProfile)
-  const activeProfile = selectedProfile === roleProfile
-    ? { ...initialDashboardProfiles[roleProfile], name: userName }
-    : initialDashboardProfiles[selectedProfile]
+  const [dashboardProfiles, setDashboardProfiles] = useState(() => ({
+    ...initialDashboardProfiles,
+    [roleProfile]: { ...initialDashboardProfiles[roleProfile], name: userName },
+  }))
+  const activeProfile = dashboardProfiles[selectedProfile]
   const selectedDashboardSection = dashboardSections[selectedProfile]
   const activeFeature = selectedDashboardSection.items.find((item) => item.label === active || item.children?.some((child) => child.label === active))
   const activeSubfeature = activeFeature?.children?.find((child) => child.label === activeSubfeatureLabel) ?? activeFeature?.children?.find((child) => child.label === active)
-  const relatedDestinations = (relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []).filter((destination) => destination.profile === selectedProfile)
+  const relatedDestinations = relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []
   const isDashboardFeature = Boolean(activeFeature)
   const navigateToDashboardFeature = (destination: DashboardDestination) => {
-    if (destination.profile !== selectedProfile) return
+    setSelectedProfile(destination.profile)
     setActive(destination.label)
     setActiveSubfeatureLabel(null)
     setSidebarOpen(false)
@@ -330,26 +332,24 @@ export default function ERPApp({ initialRole, userName, workspace }: { initialRo
           <div className="workspace-copy"><strong>{activeProfile.name}</strong><span>{activeProfile.occupation}</span></div><ChevronDown className={profileOpen ? 'profile-chevron-open' : ''} />
         </button>
         {profileOpen && <div className="profile-settings glass-panel">
-          <p className="profile-settings-title">Switch profile</p>
-          <div className="dashboard-profile-list" role="group" aria-label="Choose dashboard profile">
-            {dashboardProfileOptions.map((profile) => (
-              <button
-                className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`}
-                type="button"
-                key={profile.id}
-                aria-pressed={selectedProfile === profile.id}
-                onClick={() => {
-                  setSelectedProfile(profile.id)
-                  setActive('Overview')
-                  setActiveSubfeatureLabel(null)
-                  setProfileOpen(false)
-                }}
-              >
-                <span className="avatar user-avatar">{initialDashboardProfiles[profile.id].name.split(' ').map((part) => part[0]).join('')}</span>
-                <span><strong>{profile.label}</strong><small>{profile.description}</small></span>
-              </button>
-            ))}
+          <p className="profile-settings-title">Choose dashboard</p>
+          <div className="dashboard-profile-list" role="group" aria-label="Dashboard profiles">
+            {dashboardProfileOptions.map((profile) => {
+              const ProfileIcon = profile.icon
+              const profileData = dashboardProfiles[profile.id]
+              return (
+                <button type="button" key={profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} aria-pressed={selectedProfile === profile.id} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null); setProfileOpen(false) }}>
+                  <span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span>
+                  <span><strong>{profile.label}</strong><small>{profileData.occupation}</small></span>
+                  {selectedProfile === profile.id && <Check aria-label="Selected" />}
+                </button>
+              )
+            })}
           </div>
+          <p className="profile-settings-title">Profile settings</p>
+          <label>Name<input value={activeProfile.name} onChange={(event) => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], name: event.target.value } }))} /></label>
+          <label>Occupation<input value={activeProfile.occupation} onChange={(event) => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], occupation: event.target.value } }))} /></label>
+          <fieldset><legend>Text style</legend><div className="text-style-options">{(['Modern', 'Classic', 'Friendly'] as const).map((style) => <button type="button" key={style} className={activeProfile.textStyle === style ? 'selected' : ''} onClick={() => setDashboardProfiles((current) => ({ ...current, [selectedProfile]: { ...current[selectedProfile], textStyle: style } }))}>{style}</button>)}</div></fieldset>
         </div>}
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <NavGroup title="Main" items={mainItems.map((item) => item.label === 'Inbox' ? { ...item, badge: String(analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90).length) } : item)} active={active} onSelect={selectItem} />
