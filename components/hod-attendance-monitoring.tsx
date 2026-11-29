@@ -18,6 +18,14 @@ const subjectAttendance = [
   { subject: 'Computer Science', classes: 3, sessions: 16, rate: 92 },
 ]
 
+const studentTrends = [
+  { name: 'Maya Chen', className: 'Class 10 · Section A', rates: [88, 90, 92, 94] },
+  { name: 'Noah Williams', className: 'Class 10 · Section B', rates: [84, 87, 89, 91] },
+  { name: 'Ava Patel', className: 'Class 9 · Section A', rates: [96, 93, 90, 88] },
+  { name: 'Ethan Brooks', className: 'Class 9 · Section B', rates: [78, 81, 85, 89] },
+]
+const trendMonths = ['Aug', 'Sep', 'Oct', 'Nov']
+
 const totalStudents = classAttendance.reduce((total, row) => total + row.students, 0)
 const totalPresent = classAttendance.reduce((total, row) => total + row.present, 0)
 const departmentRate = Math.round((totalPresent / totalStudents) * 100)
@@ -78,6 +86,23 @@ export default function HodAttendanceMonitoring() {
               <div className="subject-attendance-track" role="progressbar" aria-label={`${item.subject} attendance`} aria-valuenow={item.rate} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${item.rate}%` }} /></div>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section className={`pulse-panel ${styles.panel}`} aria-labelledby="student-attendance-trends-title">
+        <div className="pulse-section-heading">
+          <div><p className="pulse-kicker">STUDENT PROGRESSION</p><h2 id="student-attendance-trends-title">Student attendance trends</h2><p>Compare month-to-month attendance for students across department classes.</p></div>
+          <span className="attendance-date">Aug – Nov</span>
+        </div>
+        <div className="class-roster-table-wrap">
+          <table className="class-roster-table">
+            <caption className="sr-only">Illustrative monthly attendance trends for selected students</caption>
+            <thead><tr><th scope="col">Student</th><th scope="col">Class &amp; section</th>{trendMonths.map((month) => <th scope="col" key={month}>{month}</th>)}<th scope="col">Trend</th></tr></thead>
+            <tbody>{studentTrends.map((student) => {
+              const change = student.rates[student.rates.length - 1] - student.rates[0]
+              return <tr key={student.name}><td><strong>{student.name}</strong></td><td>{student.className}</td>{student.rates.map((rate, index) => <td key={trendMonths[index]}>{rate}%</td>)}<td><span className={`class-roster-status ${change < 0 ? 'needs-follow-up' : ''}`}>{change > 0 ? `↑ ${change} pts` : `↓ ${Math.abs(change)} pts`}</span></td></tr>
+            })}</tbody>
+          </table>
         </div>
       </section>
     </section>

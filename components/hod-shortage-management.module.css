@@ -1,0 +1,11 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.attendanceRate {
+  color: #923a43;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
