@@ -1,0 +1,44 @@
+.workspace { display: flex; flex-direction: column; gap: 18px; }
+.clockCard, .rosterCard { padding: 20px; border: 1px solid rgba(96, 76, 43, .12); border-radius: 17px; background: rgba(255, 255, 255, .56); }
+.clockCard { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.clockHeading { display: flex; align-items: center; gap: 12px; }
+.clockIcon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: rgba(50, 140, 118, .11); color: #328c76; }
+.clockIcon svg { width: 20px; height: 20px; }
+.kicker { margin: 0 0 6px; color: #328c76; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.clockHeading h2, .rosterHeading h2 { margin: 0; color: #403722; font-size: 16px; letter-spacing: -.02em; }
+.clockHeading p:last-child, .rosterHeading > div > p:last-child { margin: 5px 0 0; color: #887653; font-size: 11px; line-height: 1.5; }
+.clockActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.clockActions button, .saveButton { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 9px; background: #328c76; color: #fff; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.clockActions button svg { width: 14px; height: 14px; }
+.clockActions button.secondary { border: 1px solid rgba(50, 140, 118, .2); background: rgba(50, 140, 118, .08); color: #247562; }
+.clockActions button:disabled, .saveButton:disabled { opacity: .55; cursor: not-allowed; }
+.clockActions button:focus-visible, .tabs button:focus-visible, .saveButton:focus-visible { outline: 2px solid #247562; outline-offset: 3px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 11px; border-bottom: 1px solid rgba(96, 76, 43, .12); }
+.tabs button { padding: 9px 12px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #766443; font: inherit; font-size: 11px; cursor: pointer; }
+.tabs button:hover { background: rgba(84, 143, 127, .08); }
+.tabs button.activeTab { border-color: rgba(50, 140, 118, .2); background: #e7f4ef; color: #247562; font-weight: 700; }
+.rosterHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.controls { display: flex; gap: 9px; }
+.controls label { display: flex; min-width: 145px; flex-direction: column; gap: 5px; color: #55472f; font-size: 10px; font-weight: 700; }
+.controls select, .controls input, .tableWrap select { min-height: 38px; padding: 7px 9px; border: 1px solid rgba(96, 76, 43, .17); border-radius: 9px; background: #fffdf5; color: #403722; font: inherit; font-size: 11px; }
+.controls select:focus-visible, .controls input:focus-visible, .tableWrap select:focus-visible { outline: 2px solid #328c76; outline-offset: 2px; }
+.tableWrap { overflow: auto; max-width: 100%; }
+.tableWrap table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; }
+.tableWrap th { padding: 10px; color: #887653; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.tableWrap td { padding: 11px 10px; border-top: 1px solid rgba(96, 76, 43, .1); color: #51452f; vertical-align: middle; }
+.tableWrap td strong, .tableWrap td small { display: block; }
+.tableWrap td strong { color: #403722; }
+.tableWrap td small { margin-top: 4px; color: #887653; font-size: 9px; }
+.status { display: inline-flex; padding: 5px 8px; border-radius: 999px; background: rgba(115, 150, 124, .14); color: #466b50; font-size: 10px; font-weight: 700; text-transform: capitalize; }
+.absent { background: rgba(168, 73, 80, .12); color: #923a43; }
+.late { background: rgba(214, 160, 78, .18); color: #805d22; }
+.excused { background: rgba(100, 120, 150, .12); color: #536782; }
+.saveButton { min-height: 32px; padding: 0 11px; font-size: 10px; }
+.empty { display: flex; min-height: 88px; align-items: center; gap: 12px; margin: 0; padding: 13px; border: 1px dashed rgba(96, 76, 43, .18); border-radius: 12px; color: #887653; font-size: 11px; line-height: 1.5; }
+.empty svg { flex: none; width: 19px; height: 19px; color: #328c76; }
+.empty p { margin: 0; }
+.error, .success { margin: 0 0 12px; padding: 10px 12px; border-radius: 9px; font-size: 11px; line-height: 1.5; }
+.error { background: rgba(168, 73, 80, .08); color: #923a43; }
+.success { background: rgba(115, 150, 124, .12); color: #466b50; }
+@media (max-width: 760px) { .clockCard, .rosterHeading { align-items: stretch; flex-direction: column; } .clockActions { justify-content: flex-start; } .controls { width: 100%; } .controls label { flex: 1; min-width: 0; } }
+@media (max-width: 450px) { .clockCard, .rosterCard { padding: 15px; } .controls { flex-direction: column; } .clockActions { display: grid; grid-template-columns: 1fr 1fr; } }

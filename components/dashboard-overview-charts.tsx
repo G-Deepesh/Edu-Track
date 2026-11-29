@@ -25,24 +25,24 @@ import {
 type Profile = 'donor' | 'hospital' | 'bloodBank'
 
 const donorTrend = [
-  { period: 'Q4 ’25', donations: 1 },
-  { period: 'Q1 ’26', donations: 2 },
-  { period: 'Q2 ’26', donations: 3 },
-  { period: 'Q3 ’26', donations: 4 },
+  { period: 'Jan', attendance: 89 },
+  { period: 'Feb', attendance: 91 },
+  { period: 'Mar', attendance: 93 },
+  { period: 'Apr', attendance: 92 },
 ]
 
 const donorTrendConfig = {
-  donations: { label: 'Donations', color: 'var(--chart-1)' },
+  attendance: { label: 'Attendance', color: 'var(--chart-1)' },
 } satisfies ChartConfig
 
 const donorMilestoneConfig = {
-  complete: { label: 'Donations made', color: 'var(--chart-1)' },
-  remaining: { label: 'Next milestone', color: 'var(--chart-2)' },
+  attended: { label: 'Attended', color: 'var(--chart-1)' },
+  missed: { label: 'Missed', color: 'var(--chart-2)' },
 } satisfies ChartConfig
 
 const donorMilestone = [
-  { name: 'complete', value: 4, fill: 'var(--color-complete)' },
-  { name: 'remaining', value: 1, fill: 'var(--color-remaining)' },
+  { name: 'attended', value: 92, fill: 'var(--color-attended)' },
+  { name: 'missed', value: 8, fill: 'var(--color-missed)' },
 ]
 
 const hospitalRequestTrend = [
@@ -132,25 +132,25 @@ export default function DashboardOverviewCharts({ profile }: { profile: Profile 
   if (profile === 'donor') {
     return (
       <div className="dash-chart-grid donor-chart-grid">
-        <ChartPanel eyebrow="DONATION HISTORY · SAMPLE" title="Donation progress by quarter" summary="Illustrative cumulative donations rise to four across the past four quarters." config={donorTrendConfig}>
+        <ChartPanel eyebrow="ATTENDANCE TREND · SAMPLE" title="Monthly attendance rate" summary="Your illustrative attendance has remained above 89% over the past four months." config={donorTrendConfig}>
           <AreaChart data={donorTrend} accessibilityLayer margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <defs><linearGradient id="donorTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-donations)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--color-donations)" stopOpacity={0.02} /></linearGradient></defs>
+            <defs><linearGradient id="studentAttendanceTrendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-attendance)" stopOpacity={0.28} /><stop offset="95%" stopColor="var(--color-attendance)" stopOpacity={0.02} /></linearGradient></defs>
             <CartesianGrid vertical={false} strokeDasharray="3 5" />
             <XAxis dataKey="period" axisLine={false} tickLine={false} tickMargin={8} />
-            <YAxis allowDecimals={false} axisLine={false} tickLine={false} width={30} />
+            <YAxis domain={[75, 100]} tickFormatter={(value) => `${value}%`} axisLine={false} tickLine={false} width={38} />
             <Tooltip content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
-            <Area type="monotone" dataKey="donations" stroke="var(--color-donations)" strokeWidth={2.5} fill="url(#donorTrendFill)" />
+            <Area type="monotone" dataKey="attendance" stroke="var(--color-attendance)" strokeWidth={2.5} fill="url(#studentAttendanceTrendFill)" />
           </AreaChart>
         </ChartPanel>
-        <ChartPanel eyebrow="NEXT MILESTONE" title="One donation to go" summary="You’re 4 of 5 donations toward your next milestone. Personal history shown is illustrative." config={donorMilestoneConfig} className="donor-milestone-card">
+        <ChartPanel eyebrow="SEMESTER SUMMARY" title="92% attendance" summary="You’ve attended 46 of 50 classes this semester. Figures are illustrative." config={donorMilestoneConfig} className="donor-milestone-card">
           <PieChart accessibilityLayer>
             <Pie data={donorMilestone} dataKey="value" nameKey="name" innerRadius="72%" outerRadius="94%" stroke="none">
               {donorMilestone.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
             </Pie>
             <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-            <text x="50%" y="48%" textAnchor="middle" dominantBaseline="middle" className="dash-radial-value">80%</text>
-            <text x="50%" y="61%" textAnchor="middle" dominantBaseline="middle" className="dash-radial-label">complete</text>
+            <text x="50%" y="48%" textAnchor="middle" dominantBaseline="middle" className="dash-radial-value">92%</text>
+            <text x="50%" y="61%" textAnchor="middle" dominantBaseline="middle" className="dash-radial-label">attended</text>
           </PieChart>
         </ChartPanel>
       </div>
