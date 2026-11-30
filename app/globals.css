@@ -616,7 +616,7 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 @media (max-width: 760px) { .donor-overview { width: 100%; } }
 .student-quick-links { display:flex; flex-wrap:wrap; gap:13px 24px; margin-top:14px; }
 .student-quick-links .dash-text-action { min-height:28px; }
-.student-overview-grid + .dash-alerts-card { margin-top:16px; }
+.donor-overview .profile-visualization-grid + .dash-alerts-card { margin-top:16px; }
 .profile-visualization-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:16px; }
 .profile-chart-card { min-width:0; padding:20px; border:1px solid rgba(96,76,43,.1); border-radius:18px; background:rgba(255,255,255,.62); box-shadow:0 10px 26px rgba(74,61,39,.05); }
 .profile-chart-card .dash-section-title { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
