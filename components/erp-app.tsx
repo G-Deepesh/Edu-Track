@@ -89,6 +89,29 @@ const relatedDashboardDestinations: Record<string, DashboardDestination[]> = {
   'hod:User Management & Settings': [{ profile: 'hod', label: 'Faculty Management' }, { profile: 'hod', label: 'Student Management' }, { profile: 'hod', label: 'Class Management' }],
 }
 
+const dashboardHandoffs: Record<DashboardProfileId, DashboardDestination[]> = {
+  donor: [
+    { profile: 'hospital', label: 'Attendance Records' },
+    { profile: 'bloodBank', label: 'Attendance Monitoring' },
+    { profile: 'hod', label: 'Attendance Monitoring' },
+  ],
+  hospital: [
+    { profile: 'donor', label: 'Academic Notes' },
+    { profile: 'bloodBank', label: 'Attendance Monitoring' },
+    { profile: 'hod', label: 'Attendance Monitoring' },
+  ],
+  bloodBank: [
+    { profile: 'hospital', label: 'Attendance Records' },
+    { profile: 'donor', label: 'Shortage Alerts & Notifications' },
+    { profile: 'hod', label: 'Shortage Management' },
+  ],
+  hod: [
+    { profile: 'bloodBank', label: 'Attendance Shortage' },
+    { profile: 'hospital', label: 'Attendance Records' },
+    { profile: 'donor', label: 'Academic Notes' },
+  ],
+}
+
 const mainItems = [
   { label: 'Overview', icon: LayoutDashboard },
 ]
@@ -226,11 +249,20 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
   const selectedDashboardSection = dashboardSections[selectedProfile]
   const activeFeature = selectedDashboardSection.items.find((item) => item.label === active || item.children?.some((child) => child.label === active))
   const activeSubfeature = activeFeature?.children?.find((child) => child.label === activeSubfeatureLabel) ?? activeFeature?.children?.find((child) => child.label === active)
-  const relatedDestinations = (relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []).filter((destination) => destination.profile === roleProfile)
+  const configuredDestinations = relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []
+  const nearbyDestinations = selectedDashboardSection.items
+    .filter((item) => item.label !== active)
+    .slice(0, 2)
+    .map((item) => ({ profile: selectedProfile, label: item.label }))
+  const relatedDestinations = [...configuredDestinations, ...dashboardHandoffs[selectedProfile], ...nearbyDestinations]
+    .filter((destination, index, destinations) => {
+      const targetExists = dashboardSections[destination.profile].items.some((item) => item.label === destination.label || item.children?.some((child) => child.label === destination.label))
+      return targetExists && destinations.findIndex((candidate) => candidate.profile === destination.profile && candidate.label === destination.label) === index
+    })
+    .slice(0, 6)
   const isDashboardFeature = Boolean(activeFeature)
   const navigateToDashboardFeature = (destination: DashboardDestination) => {
-    if (destination.profile !== roleProfile) return
-    setSelectedProfile(roleProfile)
+    setSelectedProfile(destination.profile)
     setActive(destination.label)
     setActiveSubfeatureLabel(null)
     setSidebarOpen(false)
@@ -419,14 +451,14 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
             <div className="channels-card glass-panel"><div className="section-heading"><div><p className="eyebrow">Live overview</p><h3>By channel</h3></div></div><div className="pie-wrap"><div className="pie-visual"><div className="pie-chart" role="img" aria-label="642 conversations this week: Website chats 48 percent, E-mail 32 percent, WhatsApp 20 percent" /><div className="pie-total"><strong>642</strong><span>this week</span></div></div><div className="channel-legend"><Legend label="Website chats" value="48%" color="pink" /><Legend label="E-mail" value="32%" color="purple" /><Legend label="WhatsApp" value="20%" color="blue" /></div></div><div className="mini-insight"><Sparkles /><span>Website chats are up <b>24%</b> this week</span></div></div>
           </section>
           </>}
-          {active !== 'Overview' && isDashboardFeature && relatedDestinations.length > 0 && <RelatedWorkflowPanel profile={selectedProfile} destinations={relatedDestinations} onNavigate={navigateToDashboardFeature} />}
+          {active !== 'Overview' && isDashboardFeature && relatedDestinations.length > 0 && <RelatedWorkflowPanel profile={selectedProfile} currentProfile={roleProfile} destinations={relatedDestinations} onNavigate={navigateToDashboardFeature} />}
         </div>
       </section>
     </main>
   )
 }
 
-function RelatedWorkflowPanel({ profile, destinations, onNavigate }: { profile: DashboardProfileId; destinations: DashboardDestination[]; onNavigate: (destination: DashboardDestination) => void }) {
+function RelatedWorkflowPanel({ profile, currentProfile, destinations, onNavigate }: { profile: DashboardProfileId; currentProfile: DashboardProfileId; destinations: DashboardDestination[]; onNavigate: (destination: DashboardDestination) => void }) {
   const profileLabels: Record<DashboardProfileId, string> = { donor: 'Student', hospital: 'Faculty', bloodBank: 'Class teacher', hod: 'HOD' }
 
   return (
@@ -437,7 +469,7 @@ function RelatedWorkflowPanel({ profile, destinations, onNavigate }: { profile: 
       <div className="related-workflows-list">
         {destinations.map((destination) => (
           <button type="button" key={`${destination.profile}:${destination.label}`} onClick={() => onNavigate(destination)}>
-            <span><small>{profileLabels[destination.profile]} dashboard{destination.profile === profile ? ' · current workspace' : ''}</small><strong>{destination.label}</strong></span>
+            <span><small>{profileLabels[destination.profile]} dashboard{destination.profile === currentProfile ? ' · live workspace' : destination.profile === profile ? ' · preview workspace' : ' · role-limited preview'}</small><strong>{destination.label}</strong></span>
             <ChevronRight aria-hidden="true" />
           </button>
         ))}
