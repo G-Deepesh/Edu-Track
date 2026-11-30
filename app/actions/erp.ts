@@ -2,7 +2,7 @@
 
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
-import { list, put } from '@vercel/blob'
+import { del, list, put } from '@vercel/blob'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -18,6 +18,7 @@ import {
   erpEnrollments,
   erpFacultyTimeEntries,
   erpMemberships,
+  erpStudentFaceEnrollments,
   erpSubjects,
   erpTimetableEntries,
 } from '@/lib/db/erp-schema'
@@ -90,8 +91,10 @@ export async function getAcademicWorkspace() {
 
   const classIds = classes.map((classItem) => classItem.id)
   const assignments = classIds.length
-    ? await db.select({ id: erpClassSubjects.id, classId: erpClassSubjects.classId, subjectId: erpClassSubjects.subjectId })
+    ? await db.select({ id: erpClassSubjects.id, classId: erpClassSubjects.classId, subjectId: erpClassSubjects.subjectId, className: erpClasses.name, subjectName: erpSubjects.name })
         .from(erpClassSubjects)
+        .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+        .innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
         .where(role === 'faculty'
           ? and(eq(erpClassSubjects.facultyId, user.id), inArray(erpClassSubjects.classId, classIds))
           : inArray(erpClassSubjects.classId, classIds))
@@ -125,10 +128,19 @@ export async function getAcademicWorkspace() {
         )
       : and(eq(erpAcademicNotes.departmentId, departmentId), or(eq(erpAcademicNotes.authorId, user.id), eq(erpAcademicNotes.visibility, 'department')))
     : eq(erpAcademicNotes.authorId, user.id)
-  const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, createdAt: erpAcademicNotes.createdAt })
+  const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, classSubjectId: erpAcademicNotes.classSubjectId, createdAt: erpAcademicNotes.createdAt })
     .from(erpAcademicNotes).where(noteVisibility).orderBy(desc(erpAcademicNotes.updatedAt)).limit(20)
 
-  return { user: { id: user.id, name: user.name, email: user.email }, role, departmentId, classes, timetable, announcements, notes }
+  return {
+    user: { id: user.id, name: user.name, email: user.email, facultyNumber: membership.facultyNumber },
+    role,
+    departmentId,
+    classes,
+    classSubjects: assignments.map(({ id, className, subjectName }) => ({ id, className, subjectName })),
+    timetable,
+    announcements,
+    notes,
+  }
 }
 
 export async function createClass(input: { name: string; code: string; academicYear?: string; semester?: string }) {
@@ -144,6 +156,16 @@ export async function createClass(input: { name: string; code: string; academicY
     semester: input.semester?.trim().slice(0, 40) || 'Semester 1',
   }).returning({ id: erpClasses.id })
   return created
+}
+
+export async function updateFacultyProfile(input: { name: string }) {
+  const { user, role } = await requireMembership()
+  if (role !== 'faculty') throw new Error('Only faculty members can update this profile.')
+  const name = input.name.trim()
+  if (name.length < 2 || name.length > 60) throw new Error('Enter a name between 2 and 60 characters.')
+  const [profile] = await db.update(authUsers).set({ name }).where(eq(authUsers.id, user.id)).returning({ name: authUsers.name, email: authUsers.email })
+  if (!profile) throw new Error('Your profile could not be updated. Please try again.')
+  return profile
 }
 
 export async function createAcademicNote(input: { title: string; body: string; visibility: 'private' | 'class' | 'department'; classSubjectId?: string }) {
@@ -180,7 +202,7 @@ export async function createAcademicNote(input: { title: string; body: string; v
     title,
     body,
     visibility: input.visibility,
-  }).returning({ id: erpAcademicNotes.id })
+  }).returning({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, classSubjectId: erpAcademicNotes.classSubjectId, createdAt: erpAcademicNotes.createdAt })
   return note
 }
 
@@ -518,11 +540,12 @@ export async function getAttendanceConsoleData(sessionDate: string) {
     .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id)).innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
     .where(and(eq(erpClasses.departmentId, membership.departmentId!), role === 'faculty' ? eq(erpClassSubjects.facultyId, user.id) : role === 'class_teacher' ? eq(erpClasses.classTeacherId, user.id) : sql`true`))
   const assignments = await Promise.all(baseAssignments.map(async (assignment) => {
-    const students = await db.select({ id: erpEnrollments.studentId, name: authUsers.name, studentNumber: erpMemberships.studentNumber, status: erpAttendanceRecords.status, note: erpAttendanceRecords.note })
+    const students = await db.select({ id: erpEnrollments.studentId, name: authUsers.name, studentNumber: erpMemberships.studentNumber, status: erpAttendanceRecords.status, note: erpAttendanceRecords.note, faceEnrolled: sql<boolean>`(${erpStudentFaceEnrollments.studentId} is not null)` })
       .from(erpEnrollments).innerJoin(erpMemberships, eq(erpEnrollments.studentId, erpMemberships.userId)).innerJoin(authUsers, eq(erpEnrollments.studentId, authUsers.id))
+      .leftJoin(erpStudentFaceEnrollments, eq(erpStudentFaceEnrollments.studentId, erpEnrollments.studentId))
       .leftJoin(erpAttendanceSessions, and(eq(erpAttendanceSessions.classSubjectId, assignment.id), eq(erpAttendanceSessions.sessionDate, sessionDate)))
       .leftJoin(erpAttendanceRecords, and(eq(erpAttendanceRecords.sessionId, erpAttendanceSessions.id), eq(erpAttendanceRecords.studentId, erpEnrollments.studentId)))
-      .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.status, 'active')))
+      .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.status, 'active'), eq(erpMemberships.role, 'student'), eq(erpMemberships.departmentId, membership.departmentId!)))
       .orderBy(authUsers.name)
     const { blobs } = await list({ prefix: `attendance/${assignment.id}/${sessionDate}/` })
     const captures = blobs.map((blob) => ({ pathname: blob.pathname, capturedAt: blob.uploadedAt.toISOString() }))
@@ -607,4 +630,61 @@ export async function getMyAttendanceHistory() {
     .innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
     .where(and(eq(erpAttendanceRecords.studentId, user.id), eq(erpClasses.departmentId, membership.departmentId)))
     .orderBy(desc(erpAttendanceSessions.sessionDate), desc(erpAttendanceRecords.markedAt)).limit(120)
+}
+
+const STUDENT_FACE_CONSENT_VERSION = 'student-face-enrollment-v1'
+const MAX_STUDENT_FACE_IMAGE_BYTES = 2 * 1024 * 1024
+
+export async function getStudentFaceEnrollment() {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only students can manage their face enrollment.')
+  const [enrollment] = await db.select({ imagePath: erpStudentFaceEnrollments.imagePath, consentAt: erpStudentFaceEnrollments.consentAt, consentVersion: erpStudentFaceEnrollments.consentVersion })
+    .from(erpStudentFaceEnrollments).where(eq(erpStudentFaceEnrollments.studentId, user.id)).limit(1)
+  return enrollment ? { enrolled: true, ...enrollment } : { enrolled: false, imagePath: null, consentAt: null, consentVersion: null }
+}
+
+export async function saveStudentFaceEnrollment(formData: FormData) {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only students can enroll a face photo.')
+  if (formData.get('consent') !== 'yes') throw new Error('Please review and accept the face enrollment consent before uploading.')
+  const file = formData.get('file')
+  if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > MAX_STUDENT_FACE_IMAGE_BYTES) {
+    throw new Error('Choose a JPEG, PNG, or WebP photo smaller than 2 MB.')
+  }
+
+  const [previousEnrollment] = await db.select({ imagePath: erpStudentFaceEnrollments.imagePath })
+    .from(erpStudentFaceEnrollments).where(eq(erpStudentFaceEnrollments.studentId, user.id)).limit(1)
+  const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const blob = await put(`student-face-enrollments/${user.id}/${randomUUID()}.${extension}`, file, {
+    access: 'private',
+    addRandomSuffix: false,
+  })
+  const now = new Date()
+  try {
+    await db.insert(erpStudentFaceEnrollments).values({
+      studentId: user.id,
+      imagePath: blob.pathname,
+      consentAt: now,
+      consentVersion: STUDENT_FACE_CONSENT_VERSION,
+      updatedAt: now,
+    }).onConflictDoUpdate({
+      target: erpStudentFaceEnrollments.studentId,
+      set: { imagePath: blob.pathname, consentAt: now, consentVersion: STUDENT_FACE_CONSENT_VERSION, updatedAt: now },
+    })
+  } catch (error) {
+    await del(blob.pathname).catch(() => undefined)
+    throw error
+  }
+  if (previousEnrollment && previousEnrollment.imagePath !== blob.pathname) {
+    await del(previousEnrollment.imagePath).catch(() => undefined)
+  }
+  return { enrolled: true, consentAt: now.toISOString(), consentVersion: STUDENT_FACE_CONSENT_VERSION }
+}
+
+export async function removeStudentFaceEnrollment() {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only students can remove a face enrollment.')
+  const [enrollment] = await db.delete(erpStudentFaceEnrollments).where(eq(erpStudentFaceEnrollments.studentId, user.id)).returning({ imagePath: erpStudentFaceEnrollments.imagePath })
+  if (enrollment) await del(enrollment.imagePath).catch(() => undefined)
+  return { enrolled: false }
 }

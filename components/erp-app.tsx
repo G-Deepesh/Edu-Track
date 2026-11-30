@@ -5,6 +5,7 @@ import ERPLiveSummary from '@/components/erp-live-summary'
 import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
 import StudentDashboardView from '@/components/student-dashboard-view'
+import FacultyDashboardView from '@/components/faculty-dashboard-view'
 import FacultyAttendanceWorkspace from '@/components/faculty-attendance-workspace'
 import HodStudentManagement from '@/components/hod-student-management'
 import HodFacultyManagement from '@/components/hod-faculty-management'
@@ -86,6 +87,29 @@ const relatedDashboardDestinations: Record<string, DashboardDestination[]> = {
   'hod:Reports': [{ profile: 'hod', label: 'Attendance Monitoring' }, { profile: 'hod', label: 'Academic Notes' }, { profile: 'hod', label: 'Shortage Management' }],
   'hod:Academic Notes': [{ profile: 'hod', label: 'Reports' }, { profile: 'hod', label: 'Faculty Management' }, { profile: 'hod', label: 'Timetable' }],
   'hod:User Management & Settings': [{ profile: 'hod', label: 'Faculty Management' }, { profile: 'hod', label: 'Student Management' }, { profile: 'hod', label: 'Class Management' }],
+}
+
+const dashboardHandoffs: Record<DashboardProfileId, DashboardDestination[]> = {
+  donor: [
+    { profile: 'hospital', label: 'Attendance Records' },
+    { profile: 'bloodBank', label: 'Attendance Monitoring' },
+    { profile: 'hod', label: 'Attendance Monitoring' },
+  ],
+  hospital: [
+    { profile: 'donor', label: 'Academic Notes' },
+    { profile: 'bloodBank', label: 'Attendance Monitoring' },
+    { profile: 'hod', label: 'Attendance Monitoring' },
+  ],
+  bloodBank: [
+    { profile: 'hospital', label: 'Attendance Records' },
+    { profile: 'donor', label: 'Shortage Alerts & Notifications' },
+    { profile: 'hod', label: 'Shortage Management' },
+  ],
+  hod: [
+    { profile: 'bloodBank', label: 'Attendance Shortage' },
+    { profile: 'hospital', label: 'Attendance Records' },
+    { profile: 'donor', label: 'Academic Notes' },
+  ],
 }
 
 const mainItems = [
@@ -195,10 +219,12 @@ const dashboardProfileOptions: Array<{ id: DashboardProfileId; label: string; de
 
 type ERPWorkspaceData = {
   role: string
+  user?: { id: string; name: string; email: string; facultyNumber?: string | null }
   classes: Array<{ id: string; name: string; code: string; academicYear: string; semester: string }>
-  timetable: Array<{ id: string; dayOfWeek: number; startsAt: string; endsAt: string; room: string; className: string; subjectName: string }>
+  classSubjects?: Array<{ id: string; className: string; subjectName: string }>
+  timetable: Array<{ id: string; classSubjectId: string; dayOfWeek: number; startsAt: string; endsAt: string; room: string; className: string; subjectName: string }>
   announcements: Array<{ id: string; title: string; body: string; publishedAt: Date }>
-  notes: Array<{ id: string; title: string; body: string; visibility: string; createdAt: Date }>
+  notes: Array<{ id: string; title: string; body: string; visibility: string; classSubjectId?: string | null; createdAt: Date }>
 }
 
 export default function ERPApp({ initialRole, userName, workspace, previewMode }: { initialRole: string; userName: string; workspace: ERPWorkspaceData; previewMode: boolean }) {
@@ -223,11 +249,20 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
   const selectedDashboardSection = dashboardSections[selectedProfile]
   const activeFeature = selectedDashboardSection.items.find((item) => item.label === active || item.children?.some((child) => child.label === active))
   const activeSubfeature = activeFeature?.children?.find((child) => child.label === activeSubfeatureLabel) ?? activeFeature?.children?.find((child) => child.label === active)
-  const relatedDestinations = (relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []).filter((destination) => destination.profile === roleProfile)
+  const configuredDestinations = relatedDashboardDestinations[`${selectedProfile}:${active}`] ?? []
+  const nearbyDestinations = selectedDashboardSection.items
+    .filter((item) => item.label !== active)
+    .slice(0, 2)
+    .map((item) => ({ profile: selectedProfile, label: item.label }))
+  const relatedDestinations = [...configuredDestinations, ...dashboardHandoffs[selectedProfile], ...nearbyDestinations]
+    .filter((destination, index, destinations) => {
+      const targetExists = dashboardSections[destination.profile].items.some((item) => item.label === destination.label || item.children?.some((child) => child.label === destination.label))
+      return targetExists && destinations.findIndex((candidate) => candidate.profile === destination.profile && candidate.label === destination.label) === index
+    })
+    .slice(0, 6)
   const isDashboardFeature = Boolean(activeFeature)
   const navigateToDashboardFeature = (destination: DashboardDestination) => {
-    if (destination.profile !== roleProfile) return
-    setSelectedProfile(roleProfile)
+    setSelectedProfile(destination.profile)
     setActive(destination.label)
     setActiveSubfeatureLabel(null)
     setSidebarOpen(false)
@@ -393,7 +428,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
         </div>
         <div className="dashboard-content">
           {liveDataEnabled && <ERPLiveSummary workspace={workspace} />}
-          {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} copyTone={copyTone} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : liveDataEnabled && selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyManualAttendance activeSection={active} onNavigate={selectItem} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onSelectSubfeature={setActiveSubfeatureLabel} onDonorNameChange={() => undefined} useLiveData={liveDataEnabled} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
+          {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} copyTone={copyTone} /> : liveDataEnabled && selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyManualAttendance activeSection={active} onNavigate={selectItem} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onSelectSubfeature={setActiveSubfeatureLabel} onDonorNameChange={(name) => setProfileNameOverrides((current) => ({ ...current, [selectedProfile]: name }))} onFacultyNameChange={(name) => setProfileNameOverrides((current) => ({ ...current, hospital: name }))} onNavigate={selectItem} workspace={workspace} previewMode={previewMode} useLiveData={liveDataEnabled} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
           <section className="hero-card glass-panel">
             <div className="hero-copy">
               <h2>Every conversation,<br /><em>understood.</em></h2>
@@ -416,14 +451,14 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
             <div className="channels-card glass-panel"><div className="section-heading"><div><p className="eyebrow">Live overview</p><h3>By channel</h3></div></div><div className="pie-wrap"><div className="pie-visual"><div className="pie-chart" role="img" aria-label="642 conversations this week: Website chats 48 percent, E-mail 32 percent, WhatsApp 20 percent" /><div className="pie-total"><strong>642</strong><span>this week</span></div></div><div className="channel-legend"><Legend label="Website chats" value="48%" color="pink" /><Legend label="E-mail" value="32%" color="purple" /><Legend label="WhatsApp" value="20%" color="blue" /></div></div><div className="mini-insight"><Sparkles /><span>Website chats are up <b>24%</b> this week</span></div></div>
           </section>
           </>}
-          {active !== 'Overview' && isDashboardFeature && relatedDestinations.length > 0 && <RelatedWorkflowPanel profile={selectedProfile} destinations={relatedDestinations} onNavigate={navigateToDashboardFeature} />}
+          {active !== 'Overview' && isDashboardFeature && relatedDestinations.length > 0 && <RelatedWorkflowPanel profile={selectedProfile} currentProfile={roleProfile} destinations={relatedDestinations} onNavigate={navigateToDashboardFeature} />}
         </div>
       </section>
     </main>
   )
 }
 
-function RelatedWorkflowPanel({ profile, destinations, onNavigate }: { profile: DashboardProfileId; destinations: DashboardDestination[]; onNavigate: (destination: DashboardDestination) => void }) {
+function RelatedWorkflowPanel({ profile, currentProfile, destinations, onNavigate }: { profile: DashboardProfileId; currentProfile: DashboardProfileId; destinations: DashboardDestination[]; onNavigate: (destination: DashboardDestination) => void }) {
   const profileLabels: Record<DashboardProfileId, string> = { donor: 'Student', hospital: 'Faculty', bloodBank: 'Class teacher', hod: 'HOD' }
 
   return (
@@ -434,7 +469,7 @@ function RelatedWorkflowPanel({ profile, destinations, onNavigate }: { profile: 
       <div className="related-workflows-list">
         {destinations.map((destination) => (
           <button type="button" key={`${destination.profile}:${destination.label}`} onClick={() => onNavigate(destination)}>
-            <span><small>{profileLabels[destination.profile]} dashboard{destination.profile === profile ? ' · current workspace' : ''}</small><strong>{destination.label}</strong></span>
+            <span><small>{profileLabels[destination.profile]} dashboard{destination.profile === currentProfile ? ' · live workspace' : destination.profile === profile ? ' · preview workspace' : ' · role-limited preview'}</small><strong>{destination.label}</strong></span>
             <ChevronRight aria-hidden="true" />
           </button>
         ))}
@@ -722,9 +757,13 @@ function ClassTeacherShortage({ feature, profileTitle, profileName, subfeature }
   </section>
 }
 
-function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange, useLiveData }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void; useLiveData: boolean }) {
+function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange, onFacultyNameChange, onNavigate, workspace, previewMode, useLiveData }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void; onFacultyNameChange: (name: string) => void; onNavigate: (label: string) => void; workspace: ERPWorkspaceData; previewMode: boolean; useLiveData: boolean }) {
+  if (profileId === 'hospital' && ['Academic Notes', 'Notifications', 'My Profile'].includes(feature.label)) {
+    const facultyWorkspace = useLiveData ? workspace : { role: 'faculty', classes: [], classSubjects: [], timetable: [], announcements: [], notes: [] }
+    return <FacultyDashboardView section={feature.label} profileName={profileName} workspace={facultyWorkspace} previewMode={!useLiveData || previewMode} onNameChange={onFacultyNameChange} onNavigate={onNavigate} />
+  }
   if (useLiveData && profileId === 'donor' && feature.label === 'My Attendance') return <StudentAttendanceRecords />
-  if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
+  if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} enableFaceEnrollment={useLiveData} />
   if (profileId === 'hod' && feature.label === 'Manual Data Entry') {
     if (useLiveData) return <HodManualDataEntry />
     return <section className="pulse-overview dashboard-feature-view" aria-labelledby="hod-entry-preview-title">

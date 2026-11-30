@@ -57,6 +57,13 @@
 .cameraError, .cameraMessage { margin: 0; font-size: 10px; line-height: 1.5; }
 .cameraError { color: #923a43; }
 .cameraMessage { color: #466b50; }
+.faceCandidateList { display: flex; flex-direction: column; gap: 8px; }
+.faceCandidate { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 12px; border: 1px solid rgba(50, 140, 118, .2); border-radius: 10px; background: #fffdf5; }
+.faceCandidate > img { width: 52px; height: 52px; flex: 0 0 auto; border-radius: 8px; object-fit: cover; background: #e9eee9; }
+.faceCandidate > div { display: flex; flex: 1; flex-direction: column; gap: 4px; color: #403722; font-size: 11px; }
+.faceCandidate > div span { color: #766443; font-size: 10px; }
+.faceCandidate .saveButton { flex: 0 0 auto; }
+.faceCandidate .saveButton svg { width: 14px; height: 14px; }
 .captureGallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 9px; }
 .captureGallery figure { overflow: hidden; margin: 0; border: 1px solid rgba(96, 76, 43, .12); border-radius: 10px; background: #fffdf5; }
 .captureGallery img { display: block; width: 100%; height: 88px; object-fit: cover; background: #e9eee9; }
@@ -76,5 +83,5 @@
 .qrResult p, .qrResult a { margin: 0; color: #766443; font-size: 10px; line-height: 1.5; }
 .qrResult a { color: #247562; font-weight: 750; }
 @media (max-width: 480px) { .qrResult { grid-template-columns: 1fr; max-width: 260px; } }
-@media (max-width: 760px) { .clockCard, .rosterHeading { align-items: stretch; flex-direction: column; } .clockActions { justify-content: flex-start; } .controls { width: 100%; } .controls label { flex: 1; min-width: 0; } }
+@media (max-width: 760px) { .clockCard, .rosterHeading { align-items: stretch; flex-direction: column; } .clockActions { justify-content: flex-start; } .controls { width: 100%; } .controls label { flex: 1; min-width: 0; } .faceCandidate { align-items: stretch; flex-direction: column; } }
 @media (max-width: 450px) { .clockCard, .rosterCard { padding: 15px; } .controls { flex-direction: column; } .clockActions { display: grid; grid-template-columns: 1fr 1fr; } }
