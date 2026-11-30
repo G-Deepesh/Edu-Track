@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import useSWR from 'swr'
+import { getStudentFaceEnrollment, removeStudentFaceEnrollment, saveStudentFaceEnrollment } from '@/app/actions/erp'
 import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, ImagePlus, Mail, MapPin, Phone, Save, ShieldCheck, UserRound, X } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
@@ -111,9 +113,13 @@ const defaultStudentProfile: Omit<StudentProfileData, 'fullName' | 'studentId'> 
   emailUpdates: true, shortageAlerts: true, profileVisible: false,
 }
 
-function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (name: string) => void }) {
+function StudentProfile({ name, onNameChange, enableFaceEnrollment }: { name: string; onNameChange: (name: string) => void; enableFaceEnrollment: boolean }) {
   const [profile, setProfile] = useState<StudentProfileData>({ ...defaultStudentProfile, fullName: name, studentId: '' })
   const [notice, setNotice] = useState('')
+  const { data: faceEnrollment, mutate: refreshFaceEnrollment } = useSWR(enableFaceEnrollment ? 'student-face-enrollment' : null, getStudentFaceEnrollment)
+  const [faceConsent, setFaceConsent] = useState(false)
+  const [faceBusy, setFaceBusy] = useState(false)
+  const [faceNotice, setFaceNotice] = useState('')
 
   useEffect(() => {
     try {
@@ -172,6 +178,46 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
     }
   }
 
+  const handleFaceImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) return
+    if (!faceConsent) {
+      setFaceNotice('Accept the face enrollment consent before uploading a photo.')
+      return
+    }
+    setFaceBusy(true)
+    setFaceNotice('')
+    const formData = new FormData()
+    formData.set('consent', 'yes')
+    formData.set('file', file)
+    try {
+      await saveStudentFaceEnrollment(formData)
+      await refreshFaceEnrollment()
+      setFaceNotice('Your private attendance reference photo is saved.')
+      setFaceConsent(false)
+    } catch (reason) {
+      setFaceNotice(reason instanceof Error ? reason.message : 'The photo could not be saved. Please try again.')
+    } finally {
+      setFaceBusy(false)
+    }
+  }
+
+  const handleRemoveFaceEnrollment = async () => {
+    setFaceBusy(true)
+    setFaceNotice('')
+    try {
+      await removeStudentFaceEnrollment()
+      await refreshFaceEnrollment()
+      setFaceNotice('Your face enrollment photo and consent record have been removed.')
+      setFaceConsent(false)
+    } catch (reason) {
+      setFaceNotice(reason instanceof Error ? reason.message : 'The enrollment photo could not be removed.')
+    } finally {
+      setFaceBusy(false)
+    }
+  }
+
   return <section className="pulse-overview student-dashboard-view" aria-label="Student profile details">
     <SectionHeader eyebrow="STUDENT PROFILE" title="My profile" detail="Keep your personal details and academic information up to date." />
     <form className="student-profile-layout" onSubmit={submit}>
@@ -187,6 +233,34 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
         <div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>{profile.studentId || 'Not provided'}</small></span></div>
       </aside>
       <div className="student-profile-fields">
+        <Panel title="Face enrollment for attendance" eyebrow="OPTIONAL BIOMETRIC ENROLLMENT">
+          <div className="student-face-enrollment">
+            <div className="student-face-enrollment-copy">
+              <p>Enroll a clear reference photo for the attendance matching feature. Your photo is stored privately and only you can view or replace it here.</p>
+              <p>Enrollment is optional. You can remove your photo and withdraw consent at any time.</p>
+            </div>
+            {enableFaceEnrollment ? <>
+              {faceEnrollment?.enrolled && <div className="student-face-enrollment-saved">
+                <img src={`/api/erp/student/face-photo?pathname=${encodeURIComponent(faceEnrollment.imagePath ?? '')}`} alt="Your private attendance enrollment photo" />
+                <span><strong>Photo enrolled</strong><small>Consent recorded{faceEnrollment.consentAt ? ` on ${new Date(faceEnrollment.consentAt).toLocaleDateString()}` : ''}</small></span>
+              </div>}
+              <label className="student-face-consent">
+                <input type="checkbox" checked={faceConsent} onChange={(event) => setFaceConsent(event.target.checked)} disabled={faceBusy} />
+                <span>I agree to store this photo as my face reference for attendance matching. I understand I can remove it later.</span>
+              </label>
+              <div className="student-face-actions">
+                <label className={`student-avatar-upload${!faceConsent || faceBusy ? ' disabled' : ''}`}>
+                  <ImagePlus aria-hidden="true" /> {faceEnrollment?.enrolled ? 'Replace photo' : 'Choose photo'}
+                  <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFaceImageChange} disabled={!faceConsent || faceBusy} />
+                </label>
+                {faceEnrollment?.enrolled && <button className="student-avatar-remove" type="button" onClick={() => void handleRemoveFaceEnrollment()} disabled={faceBusy}><X aria-hidden="true" /> Remove photo</button>}
+                {faceBusy && <span aria-live="polite">Saving…</span>}
+              </div>
+              <p className="student-face-notice" role="status" aria-live="polite">{faceNotice}</p>
+              <small className="student-face-limit">JPEG, PNG, or WebP · up to 2 MB · private to your account</small>
+            </> : <p className="student-face-notice" role="note">Sign in with a student account to manage your enrollment photo.</p>}
+          </div>
+        </Panel>
         <Panel title="Personal details" eyebrow="YOUR INFORMATION"><div className="student-form-grid">
           <label>Full name<input autoComplete="name" required value={profile.fullName} onChange={(event) => updateProfile('fullName', event.target.value)} /></label>
           <label>Age<input type="number" min="1" max="120" value={profile.age} onChange={(event) => updateProfile('age', event.target.value)} /></label>
@@ -265,8 +339,8 @@ function MyAttendance() {
   </section>
 }
 
-export default function StudentDashboardView({ section, name, onNameChange }: { section: string; name: string; onNameChange: (name: string) => void }) {
-  if (section === 'My Profile') return <StudentProfile name={name} onNameChange={onNameChange} />
+export default function StudentDashboardView({ section, name, onNameChange, enableFaceEnrollment }: { section: string; name: string; onNameChange: (name: string) => void; enableFaceEnrollment: boolean }) {
+  if (section === 'My Profile') return <StudentProfile name={name} onNameChange={onNameChange} enableFaceEnrollment={enableFaceEnrollment} />
   if (section === 'Timetable') return <TimetableView />
   if (section === 'Attendance Reports') return <AttendanceReports />
   if (section === 'Shortage Alerts & Notifications') return <AlertsView />

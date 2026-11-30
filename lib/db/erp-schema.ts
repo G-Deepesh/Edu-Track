@@ -68,6 +68,14 @@ export const erpEnrollments = pgTable('erp_enrollments', {
   enrolledAt: timestamp('enrolled_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const erpStudentFaceEnrollments = pgTable('erp_student_face_enrollments', {
+  studentId: text('student_id').primaryKey().references(() => authUsers.id, { onDelete: 'cascade' }),
+  imagePath: text('image_path').notNull().unique(),
+  consentAt: timestamp('consent_at', { withTimezone: true }).notNull().defaultNow(),
+  consentVersion: text('consent_version').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const erpTimetableEntries = pgTable('erp_timetable_entries', {
   id: uuid('id').defaultRandom().primaryKey(),
   classSubjectId: uuid('class_subject_id').notNull().references(() => erpClassSubjects.id, { onDelete: 'cascade' }),

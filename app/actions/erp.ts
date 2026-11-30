@@ -2,7 +2,7 @@
 
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
-import { list, put } from '@vercel/blob'
+import { del, list, put } from '@vercel/blob'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -18,6 +18,7 @@ import {
   erpEnrollments,
   erpFacultyTimeEntries,
   erpMemberships,
+  erpStudentFaceEnrollments,
   erpSubjects,
   erpTimetableEntries,
 } from '@/lib/db/erp-schema'
@@ -628,4 +629,61 @@ export async function getMyAttendanceHistory() {
     .innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
     .where(and(eq(erpAttendanceRecords.studentId, user.id), eq(erpClasses.departmentId, membership.departmentId)))
     .orderBy(desc(erpAttendanceSessions.sessionDate), desc(erpAttendanceRecords.markedAt)).limit(120)
+}
+
+const STUDENT_FACE_CONSENT_VERSION = 'student-face-enrollment-v1'
+const MAX_STUDENT_FACE_IMAGE_BYTES = 2 * 1024 * 1024
+
+export async function getStudentFaceEnrollment() {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only students can manage their face enrollment.')
+  const [enrollment] = await db.select({ imagePath: erpStudentFaceEnrollments.imagePath, consentAt: erpStudentFaceEnrollments.consentAt, consentVersion: erpStudentFaceEnrollments.consentVersion })
+    .from(erpStudentFaceEnrollments).where(eq(erpStudentFaceEnrollments.studentId, user.id)).limit(1)
+  return enrollment ? { enrolled: true, ...enrollment } : { enrolled: false, imagePath: null, consentAt: null, consentVersion: null }
+}
+
+export async function saveStudentFaceEnrollment(formData: FormData) {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only students can enroll a face photo.')
+  if (formData.get('consent') !== 'yes') throw new Error('Please review and accept the face enrollment consent before uploading.')
+  const file = formData.get('file')
+  if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > MAX_STUDENT_FACE_IMAGE_BYTES) {
+    throw new Error('Choose a JPEG, PNG, or WebP photo smaller than 2 MB.')
+  }
+
+  const [previousEnrollment] = await db.select({ imagePath: erpStudentFaceEnrollments.imagePath })
+    .from(erpStudentFaceEnrollments).where(eq(erpStudentFaceEnrollments.studentId, user.id)).limit(1)
+  const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const blob = await put(`student-face-enrollments/${user.id}/${randomUUID()}.${extension}`, file, {
+    access: 'private',
+    addRandomSuffix: false,
+  })
+  const now = new Date()
+  try {
+    await db.insert(erpStudentFaceEnrollments).values({
+      studentId: user.id,
+      imagePath: blob.pathname,
+      consentAt: now,
+      consentVersion: STUDENT_FACE_CONSENT_VERSION,
+      updatedAt: now,
+    }).onConflictDoUpdate({
+      target: erpStudentFaceEnrollments.studentId,
+      set: { imagePath: blob.pathname, consentAt: now, consentVersion: STUDENT_FACE_CONSENT_VERSION, updatedAt: now },
+    })
+  } catch (error) {
+    await del(blob.pathname).catch(() => undefined)
+    throw error
+  }
+  if (previousEnrollment && previousEnrollment.imagePath !== blob.pathname) {
+    await del(previousEnrollment.imagePath).catch(() => undefined)
+  }
+  return { enrolled: true, consentAt: now.toISOString(), consentVersion: STUDENT_FACE_CONSENT_VERSION }
+}
+
+export async function removeStudentFaceEnrollment() {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only students can remove a face enrollment.')
+  const [enrollment] = await db.delete(erpStudentFaceEnrollments).where(eq(erpStudentFaceEnrollments.studentId, user.id)).returning({ imagePath: erpStudentFaceEnrollments.imagePath })
+  if (enrollment) await del(enrollment.imagePath).catch(() => undefined)
+  return { enrolled: false }
 }

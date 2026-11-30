@@ -763,7 +763,7 @@ function DashboardFeatureView({ profileId, profileTitle, profileName, feature, s
     return <FacultyDashboardView section={feature.label} profileName={profileName} workspace={facultyWorkspace} previewMode={!useLiveData || previewMode} onNameChange={onFacultyNameChange} onNavigate={onNavigate} />
   }
   if (useLiveData && profileId === 'donor' && feature.label === 'My Attendance') return <StudentAttendanceRecords />
-  if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
+  if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} enableFaceEnrollment={useLiveData} />
   if (profileId === 'hod' && feature.label === 'Manual Data Entry') {
     if (useLiveData) return <HodManualDataEntry />
     return <section className="pulse-overview dashboard-feature-view" aria-labelledby="hod-entry-preview-title">
