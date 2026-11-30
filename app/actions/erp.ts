@@ -90,8 +90,10 @@ export async function getAcademicWorkspace() {
 
   const classIds = classes.map((classItem) => classItem.id)
   const assignments = classIds.length
-    ? await db.select({ id: erpClassSubjects.id, classId: erpClassSubjects.classId, subjectId: erpClassSubjects.subjectId })
+    ? await db.select({ id: erpClassSubjects.id, classId: erpClassSubjects.classId, subjectId: erpClassSubjects.subjectId, className: erpClasses.name, subjectName: erpSubjects.name })
         .from(erpClassSubjects)
+        .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+        .innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
         .where(role === 'faculty'
           ? and(eq(erpClassSubjects.facultyId, user.id), inArray(erpClassSubjects.classId, classIds))
           : inArray(erpClassSubjects.classId, classIds))
@@ -125,10 +127,19 @@ export async function getAcademicWorkspace() {
         )
       : and(eq(erpAcademicNotes.departmentId, departmentId), or(eq(erpAcademicNotes.authorId, user.id), eq(erpAcademicNotes.visibility, 'department')))
     : eq(erpAcademicNotes.authorId, user.id)
-  const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, createdAt: erpAcademicNotes.createdAt })
+  const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, classSubjectId: erpAcademicNotes.classSubjectId, createdAt: erpAcademicNotes.createdAt })
     .from(erpAcademicNotes).where(noteVisibility).orderBy(desc(erpAcademicNotes.updatedAt)).limit(20)
 
-  return { user: { id: user.id, name: user.name, email: user.email }, role, departmentId, classes, timetable, announcements, notes }
+  return {
+    user: { id: user.id, name: user.name, email: user.email, facultyNumber: membership.facultyNumber },
+    role,
+    departmentId,
+    classes,
+    classSubjects: assignments.map(({ id, className, subjectName }) => ({ id, className, subjectName })),
+    timetable,
+    announcements,
+    notes,
+  }
 }
 
 export async function createClass(input: { name: string; code: string; academicYear?: string; semester?: string }) {
@@ -144,6 +155,16 @@ export async function createClass(input: { name: string; code: string; academicY
     semester: input.semester?.trim().slice(0, 40) || 'Semester 1',
   }).returning({ id: erpClasses.id })
   return created
+}
+
+export async function updateFacultyProfile(input: { name: string }) {
+  const { user, role } = await requireMembership()
+  if (role !== 'faculty') throw new Error('Only faculty members can update this profile.')
+  const name = input.name.trim()
+  if (name.length < 2 || name.length > 60) throw new Error('Enter a name between 2 and 60 characters.')
+  const [profile] = await db.update(authUsers).set({ name }).where(eq(authUsers.id, user.id)).returning({ name: authUsers.name, email: authUsers.email })
+  if (!profile) throw new Error('Your profile could not be updated. Please try again.')
+  return profile
 }
 
 export async function createAcademicNote(input: { title: string; body: string; visibility: 'private' | 'class' | 'department'; classSubjectId?: string }) {
@@ -180,7 +201,7 @@ export async function createAcademicNote(input: { title: string; body: string; v
     title,
     body,
     visibility: input.visibility,
-  }).returning({ id: erpAcademicNotes.id })
+  }).returning({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, classSubjectId: erpAcademicNotes.classSubjectId, createdAt: erpAcademicNotes.createdAt })
   return note
 }
 
