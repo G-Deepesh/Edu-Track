@@ -7,36 +7,6 @@ import styles from './faculty-manual-attendance.module.css'
 
 type Capture = { pathname: string; capturedAt: string }
 
-declare global {
-  interface Window { cv?: any }
-}
-
-let openCvPromise: Promise<any> | undefined
-function loadOpenCv() {
-  openCvPromise ??= new Promise((resolve, reject) => {
-    if (window.cv?.Mat) {
-      resolve(window.cv)
-      return
-    }
-    const script = document.createElement('script')
-    script.src = 'https://docs.opencv.org/4.x/opencv.js'
-    script.async = true
-    script.onload = () => {
-      const cv = window.cv
-      if (!cv) {
-        reject(new Error('OpenCV could not initialize. Check your network connection and try again.'))
-      } else if (cv.Mat) {
-        resolve(cv)
-      } else {
-        cv.onRuntimeInitialized = () => resolve(cv)
-      }
-    }
-    script.onerror = () => reject(new Error('OpenCV could not load. Check your network connection and try again.'))
-    document.head.appendChild(script)
-  })
-  return openCvPromise
-}
-
 export default function FacultyAttendanceCamera({
   classSubjectId,
   sessionDate,
@@ -112,20 +82,19 @@ export default function FacultyAttendanceCamera({
     const video = videoRef.current
     if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || busyRef.current || captures.length >= 40) return
     busyRef.current = true
-    let source: any
-    let gray: any
     try {
-      const cv = await loadOpenCv()
       const canvas = document.createElement('canvas')
       canvas.width = 320
       canvas.height = 240
       const context = canvas.getContext('2d', { willReadFrequently: true })
       if (!context) throw new Error('Unable to prepare a camera frame.')
       context.drawImage(video, 0, 0, canvas.width, canvas.height)
-      source = cv.imread(canvas)
-      gray = new cv.Mat()
-      cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY)
-      const brightness = cv.mean(gray)[0]
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+      let luminanceTotal = 0
+      for (let index = 0; index < data.length; index += 4) {
+        luminanceTotal += 0.2126 * data[index] + 0.7152 * data[index + 1] + 0.0722 * data[index + 2]
+      }
+      const brightness = luminanceTotal / (data.length / 4)
       if (brightness < 18 || brightness > 245) {
         setMessage('Frame skipped because lighting is too dark or overexposed.')
         return
@@ -141,8 +110,6 @@ export default function FacultyAttendanceCamera({
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The image could not be saved. Please try again.')
     } finally {
-      source?.delete()
-      gray?.delete()
       busyRef.current = false
     }
   }
