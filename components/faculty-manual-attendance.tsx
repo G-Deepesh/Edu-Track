@@ -4,6 +4,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { CalendarDays, Check, Clock3, Users } from 'lucide-react'
 import { clockStaff, getAttendanceConsoleData, markAttendance } from '@/app/actions/erp'
+import FacultyAttendanceCamera from './faculty-attendance-camera'
 import styles from './faculty-manual-attendance.module.css'
 
 type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused'
@@ -69,6 +70,7 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
     {showTabs && <nav className={styles.tabs} aria-label="Attendance workspace views">{['Attendance', 'Attendance Records', 'Reports'].map((section) => <button key={section} type="button" className={activeSection === section ? styles.activeTab : ''} aria-current={activeSection === section ? 'page' : undefined} onClick={() => onNavigate(section)}>{section}</button>)}</nav>}
 
     <section className={styles.rosterCard} aria-labelledby="attendance-roster-title"><div className={styles.rosterHeading}><div><p className={styles.kicker}>MANUAL ENTRY</p><h2 id="attendance-roster-title">Class roster</h2><p>Choose a class subject and date, then save each student&apos;s status.</p></div><div className={styles.controls}><label>Class subject<select aria-label="Class subject" value={assignment?.id ?? ''} onChange={(event) => setSelectedAssignmentId(event.target.value)} disabled={!data?.assignments.length}><option value="">Choose a class</option>{data?.assignments.map((item) => <option key={item.id} value={item.id}>{item.className} · {item.subjectName}</option>)}</select></label><label>Session date<input aria-label="Session date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label></div></div>
+      {assignment && <FacultyAttendanceCamera classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
       {loadError && <p className={styles.error} role="alert">Attendance data could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {notice && <p className={styles.success} role="status">{notice}</p>}

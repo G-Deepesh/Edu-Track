@@ -1,7 +1,8 @@
 'use server'
 
-import { timingSafeEqual } from 'node:crypto'
+import { timingSafeEqual, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
+import { list, put } from '@vercel/blob'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -426,12 +427,41 @@ export async function getAttendanceConsoleData(sessionDate: string) {
       .leftJoin(erpAttendanceRecords, and(eq(erpAttendanceRecords.sessionId, erpAttendanceSessions.id), eq(erpAttendanceRecords.studentId, erpEnrollments.studentId)))
       .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.status, 'active')))
       .orderBy(authUsers.name)
-    return { ...assignment, students }
+    const { blobs } = await list({ prefix: `attendance/${assignment.id}/${sessionDate}/` })
+    const captures = blobs.map((blob) => ({ pathname: blob.pathname, capturedAt: blob.uploadedAt.toISOString() }))
+    return { ...assignment, students, captures }
   }))
   const today = new Date().toISOString().slice(0, 10)
   const [clock] = await db.select({ id: erpFacultyTimeEntries.id, workDate: erpFacultyTimeEntries.workDate, checkInAt: erpFacultyTimeEntries.checkInAt, checkOutAt: erpFacultyTimeEntries.checkOutAt })
     .from(erpFacultyTimeEntries).where(and(eq(erpFacultyTimeEntries.userId, user.id), eq(erpFacultyTimeEntries.workDate, today))).limit(1)
   return { assignments, clock: clock ?? null }
+}
+
+export async function saveAttendanceCapture(formData: FormData) {
+  const { user, membership, role } = await requireRole('faculty', 'class_teacher', 'hod')
+  const classSubjectId = String(formData.get('classSubjectId') ?? '')
+  const sessionDate = String(formData.get('sessionDate') ?? '')
+  const file = formData.get('file')
+  const parsedDate = new Date(`${sessionDate}T00:00:00.000Z`)
+  if (!/^[0-9a-f-]{36}$/i.test(classSubjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== sessionDate) {
+    throw new Error('Choose a valid class and attendance date.')
+  }
+  if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 8 * 1024 * 1024) {
+    throw new Error('Capture an image under 8 MB in JPEG, PNG, or WebP format.')
+  }
+  const [assignment] = await db.select({ id: erpClassSubjects.id, departmentId: erpClasses.departmentId, classTeacherId: erpClasses.classTeacherId, facultyId: erpClassSubjects.facultyId })
+    .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .where(eq(erpClassSubjects.id, classSubjectId)).limit(1)
+  const canCapture = assignment && assignment.departmentId === membership.departmentId && (
+    role === 'hod' || (role === 'faculty' && assignment.facultyId === user.id) || (role === 'class_teacher' && assignment.classTeacherId === user.id)
+  )
+  if (!canCapture) throw new Error('You are not assigned to this class subject.')
+  const prefix = `attendance/${assignment.id}/${sessionDate}/`
+  const { blobs } = await list({ prefix })
+  if (blobs.length >= 40) throw new Error('This session has reached its 40-photo review limit.')
+  const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const blob = await put(`${prefix}${randomUUID()}.${extension}`, file, { access: 'private', addRandomSuffix: false })
+  return { pathname: blob.pathname, capturedAt: new Date().toISOString() }
 }
 
 export async function recordAttendance(input: { classSubjectId: string; studentId: string; sessionDate: string; status: 'present' | 'absent' | 'late' | 'excused'; note?: string }) {
