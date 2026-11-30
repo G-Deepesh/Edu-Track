@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { authClient } from '@/lib/auth-client'
 
-export default function AuthForm() {
+export default function AuthForm({ redirectTo = '/' }: { redirectTo?: string }) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +25,7 @@ export default function AuthForm() {
         return
       }
 
-      router.replace('/')
+      router.replace(redirectTo)
       router.refresh()
     } catch {
       setError('Authentication is temporarily unavailable. Please try again.')

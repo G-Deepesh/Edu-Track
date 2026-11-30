@@ -1,6 +1,6 @@
 'use server'
 
-import { timingSafeEqual, randomUUID } from 'node:crypto'
+import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
 import { list, put } from '@vercel/blob'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
@@ -309,6 +309,103 @@ export async function markAttendance(input: { classSubjectId: string; studentId:
     set: { markedBy: user.id, status: input.status, note: input.note?.trim().slice(0, 500) || '', markedAt: new Date() },
   })
   return { sessionId: session.id }
+}
+
+const QR_ATTENDANCE_TTL_MS = 2 * 60 * 1000
+
+type AttendanceQrPayload = { classSubjectId: string; sessionDate: string; expiresAt: number }
+
+function attendanceQrSecret() {
+  const secret = process.env.BETTER_AUTH_SECRET
+  if (!secret) throw new Error('Attendance QR check-in is not configured.')
+  return secret
+}
+
+function signAttendanceQr(encodedPayload: string) {
+  return createHmac('sha256', attendanceQrSecret()).update(encodedPayload).digest()
+}
+
+export async function createAttendanceCheckinQr(input: { classSubjectId: string; sessionDate: string }) {
+  const { user, membership, role } = await requireRole('faculty', 'class_teacher', 'hod')
+  const parsedDate = new Date(`${input.sessionDate}T00:00:00.000Z`)
+  if (!/^[0-9a-f-]{36}$/i.test(input.classSubjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.sessionDate) {
+    throw new Error('Choose a valid class and attendance date.')
+  }
+
+  const [assignment] = await db.select({ id: erpClassSubjects.id, departmentId: erpClasses.departmentId, classTeacherId: erpClasses.classTeacherId, facultyId: erpClassSubjects.facultyId })
+    .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .where(eq(erpClassSubjects.id, input.classSubjectId)).limit(1)
+  const canManage = assignment && assignment.departmentId === membership.departmentId && (
+    role === 'hod' || (role === 'faculty' && assignment.facultyId === user.id) || (role === 'class_teacher' && assignment.classTeacherId === user.id)
+  )
+  if (!canManage) throw new Error('You are not assigned to this class subject.')
+
+  await db.insert(erpAttendanceSessions).values({ classSubjectId: assignment.id, sessionDate: input.sessionDate, takenBy: user.id })
+    .onConflictDoNothing({ target: [erpAttendanceSessions.classSubjectId, erpAttendanceSessions.sessionDate] })
+  const [session] = await db.select({ id: erpAttendanceSessions.id, status: erpAttendanceSessions.status })
+    .from(erpAttendanceSessions)
+    .where(and(eq(erpAttendanceSessions.classSubjectId, assignment.id), eq(erpAttendanceSessions.sessionDate, input.sessionDate)))
+    .limit(1)
+  if (!session || session.status !== 'open') throw new Error('This attendance session is no longer open for check-in.')
+
+  const payload: AttendanceQrPayload = { classSubjectId: assignment.id, sessionDate: input.sessionDate, expiresAt: Date.now() + QR_ATTENDANCE_TTL_MS }
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  const signature = signAttendanceQr(encodedPayload).toString('base64url')
+  return { token: `${encodedPayload}.${signature}`, expiresAt: payload.expiresAt }
+}
+
+export async function checkInWithAttendanceQr(token: string) {
+  const { user, membership } = await requireRole('student')
+  if (!membership.departmentId) throw new Error('Your student account is not linked to a department.')
+  if (typeof token !== 'string' || token.length > 1200) throw new Error('This check-in QR code is invalid.')
+  const [encodedPayload, encodedSignature, extra] = token.split('.')
+  if (!encodedPayload || !encodedSignature || extra !== undefined || !/^[A-Za-z0-9_-]+$/.test(encodedPayload) || !/^[A-Za-z0-9_-]+$/.test(encodedSignature)) {
+    throw new Error('This check-in QR code is invalid.')
+  }
+
+  let providedSignature: Buffer
+  let payload: AttendanceQrPayload
+  try {
+    providedSignature = Buffer.from(encodedSignature, 'base64url')
+    const expectedSignature = signAttendanceQr(encodedPayload)
+    if (providedSignature.length !== expectedSignature.length || !timingSafeEqual(providedSignature, expectedSignature)) {
+      throw new Error('invalid signature')
+    }
+    payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as AttendanceQrPayload
+  } catch {
+    throw new Error('This check-in QR code is invalid.')
+  }
+
+  const parsedDate = new Date(`${payload.sessionDate}T00:00:00.000Z`)
+  if (!/^[0-9a-f-]{36}$/i.test(payload.classSubjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(payload.sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== payload.sessionDate || !Number.isSafeInteger(payload.expiresAt) || payload.expiresAt <= Date.now()) {
+    throw new Error('This check-in QR code has expired. Ask your instructor for a new one.')
+  }
+
+  const [eligibleSession] = await db.select({ id: erpAttendanceSessions.id })
+    .from(erpAttendanceSessions)
+    .innerJoin(erpClassSubjects, eq(erpAttendanceSessions.classSubjectId, erpClassSubjects.id))
+    .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .innerJoin(erpEnrollments, and(eq(erpEnrollments.classId, erpClasses.id), eq(erpEnrollments.studentId, user.id), eq(erpEnrollments.status, 'active')))
+    .where(and(
+      eq(erpAttendanceSessions.classSubjectId, payload.classSubjectId),
+      eq(erpAttendanceSessions.sessionDate, payload.sessionDate),
+      eq(erpAttendanceSessions.status, 'open'),
+      eq(erpClasses.departmentId, membership.departmentId!),
+    )).limit(1)
+  if (!eligibleSession) throw new Error('You are not enrolled in this active class session.')
+
+  const [inserted] = await db.insert(erpAttendanceRecords).values({
+    sessionId: eligibleSession.id,
+    studentId: user.id,
+    markedBy: user.id,
+    status: 'present',
+    note: 'Student QR self check-in',
+  }).onConflictDoNothing({ target: [erpAttendanceRecords.sessionId, erpAttendanceRecords.studentId] }).returning({ id: erpAttendanceRecords.id })
+
+  if (inserted) return { status: 'present' as const }
+  const [existing] = await db.select({ status: erpAttendanceRecords.status }).from(erpAttendanceRecords)
+    .where(and(eq(erpAttendanceRecords.sessionId, eligibleSession.id), eq(erpAttendanceRecords.studentId, user.id))).limit(1)
+  return { status: existing?.status === 'present' ? 'already-present' as const : 'already-recorded' as const }
 }
 
 export async function getInitialHodSetupStatus() {

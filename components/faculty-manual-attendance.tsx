@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { CalendarDays, Check, Clock3, Users } from 'lucide-react'
-import { clockStaff, getAttendanceConsoleData, markAttendance } from '@/app/actions/erp'
+import QRCode from 'qrcode'
+import { CalendarDays, Check, Clock3, QrCode, Users } from 'lucide-react'
+import { clockStaff, createAttendanceCheckinQr, getAttendanceConsoleData, markAttendance } from '@/app/actions/erp'
 import FacultyAttendanceCamera from './faculty-attendance-camera'
 import styles from './faculty-manual-attendance.module.css'
 
@@ -21,8 +22,49 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
   const [busyId, setBusyId] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [qrUrl, setQrUrl] = useState('')
+  const [qrImage, setQrImage] = useState('')
+  const [qrExpiresAt, setQrExpiresAt] = useState<number | null>(null)
+  const [qrBusy, setQrBusy] = useState(false)
+  const [qrError, setQrError] = useState('')
   const { data, error: loadError, isLoading, mutate } = useSWR(['erp-attendance-console', sessionDate], ([, date]) => getAttendanceConsoleData(date))
   const assignment = data?.assignments.find((item) => item.id === selectedAssignmentId) ?? data?.assignments[0]
+
+  useEffect(() => {
+    setQrUrl('')
+    setQrExpiresAt(null)
+    setQrError('')
+  }, [assignment?.id, sessionDate])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!qrUrl) {
+      setQrImage('')
+      return
+    }
+    void QRCode.toDataURL(qrUrl, { width: 240, margin: 2, errorCorrectionLevel: 'M' })
+      .then((image) => { if (!cancelled) setQrImage(image) })
+      .catch(() => { if (!cancelled) setQrError('The QR code could not be generated. Please try again.') })
+    return () => { cancelled = true }
+  }, [qrUrl])
+
+  async function generateQr() {
+    if (!assignment) return
+    setQrBusy(true)
+    setQrError('')
+    try {
+      const result = await createAttendanceCheckinQr({ classSubjectId: assignment.id, sessionDate })
+      const url = new URL('/attendance/check-in', window.location.origin)
+      url.searchParams.set('token', result.token)
+      setQrUrl(url.toString())
+      setQrExpiresAt(result.expiresAt)
+    } catch (reason) {
+      setQrError(reason instanceof Error ? reason.message : 'The check-in QR could not be created.')
+    } finally {
+      setQrBusy(false)
+    }
+  }
+
 
   async function saveStatus(studentId: string, existingStatus: string | null) {
     if (!assignment) return
@@ -71,6 +113,12 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
 
     <section className={styles.rosterCard} aria-labelledby="attendance-roster-title"><div className={styles.rosterHeading}><div><p className={styles.kicker}>MANUAL ENTRY</p><h2 id="attendance-roster-title">Class roster</h2><p>Choose a class subject and date, then save each student&apos;s status.</p></div><div className={styles.controls}><label>Class subject<select aria-label="Class subject" value={assignment?.id ?? ''} onChange={(event) => setSelectedAssignmentId(event.target.value)} disabled={!data?.assignments.length}><option value="">Choose a class</option>{data?.assignments.map((item) => <option key={item.id} value={item.id}>{item.className} · {item.subjectName}</option>)}</select></label><label>Session date<input aria-label="Session date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label></div></div>
       {assignment && <FacultyAttendanceCamera classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
+      {assignment && <section className={styles.qrCard} aria-labelledby="attendance-qr-title">
+        <div className={styles.qrHeading}><span className={styles.qrIcon}><QrCode aria-hidden="true" /></span><div><p className={styles.kicker}>STUDENT SELF CHECK-IN</p><h3 id="attendance-qr-title">Class check-in QR</h3><p>Students scan this code with their phone camera, sign in, and confirm their own check-in. The code expires after 2 minutes.</p></div></div>
+        <button className={styles.qrButton} type="button" onClick={() => void generateQr()} disabled={qrBusy}>{qrBusy ? 'Creating check-in code…' : qrUrl ? 'Refresh 2-minute QR code' : 'Create 2-minute QR code'}</button>
+        {qrError && <p className={styles.cameraError} role="alert">{qrError}</p>}
+        {qrImage && <div className={styles.qrResult}><img src={qrImage} alt="QR code for this class attendance check-in" /><p>Valid until {qrExpiresAt ? new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}. Students must be signed in and actively enrolled.</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>}
+      </section>}
       {loadError && <p className={styles.error} role="alert">Attendance data could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {notice && <p className={styles.success} role="status">{notice}</p>}

@@ -61,5 +61,20 @@
 .captureGallery figure { overflow: hidden; margin: 0; border: 1px solid rgba(96, 76, 43, .12); border-radius: 10px; background: #fffdf5; }
 .captureGallery img { display: block; width: 100%; height: 88px; object-fit: cover; background: #e9eee9; }
 .captureGallery figcaption { padding: 6px 7px; color: #766443; font-size: 9px; }
+.qrCard { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 14px 0 18px; padding: 15px; border: 1px solid rgba(50, 140, 118, .16); border-radius: 13px; background: rgba(242, 249, 245, .72); }
+.qrHeading { display: flex; align-items: flex-start; gap: 10px; }
+.qrIcon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: rgba(50, 140, 118, .12); color: #267a66; }
+.qrIcon svg { width: 17px; height: 17px; }
+.qrHeading h3 { margin: 1px 0 4px; color: #403722; font-size: 13px; }
+.qrHeading p:last-child { max-width: 680px; margin: 0; color: #887653; font-size: 10px; line-height: 1.5; }
+.qrButton { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 0 12px; border: 0; border-radius: 9px; background: #328c76; color: #fff; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
+.qrButton:hover:not(:disabled) { background: #267562; }
+.qrButton:focus-visible { outline: 2px solid #247562; outline-offset: 3px; }
+.qrButton:disabled { opacity: .55; cursor: not-allowed; }
+.qrResult { display: grid; grid-template-columns: minmax(140px, 200px) minmax(180px, 1fr); align-items: center; gap: 8px 16px; width: min(100%, 500px); padding: 12px; border: 1px solid rgba(96, 76, 43, .12); border-radius: 12px; background: #fffdf5; }
+.qrResult img { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; }
+.qrResult p, .qrResult a { margin: 0; color: #766443; font-size: 10px; line-height: 1.5; }
+.qrResult a { color: #247562; font-weight: 750; }
+@media (max-width: 480px) { .qrResult { grid-template-columns: 1fr; max-width: 260px; } }
 @media (max-width: 760px) { .clockCard, .rosterHeading { align-items: stretch; flex-direction: column; } .clockActions { justify-content: flex-start; } .controls { width: 100%; } .controls label { flex: 1; min-width: 0; } }
 @media (max-width: 450px) { .clockCard, .rosterCard { padding: 15px; } .controls { flex-direction: column; } .clockActions { display: grid; grid-template-columns: 1fr 1fr; } }

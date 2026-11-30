@@ -1,0 +1,19 @@
+.page { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 0%, #f3f5e9 0, #f7f7f2 40%, #eef2ec 100%); color: #28362f; font-family: Arial, Helvetica, sans-serif; }
+.card { width: min(100%, 440px); padding: clamp(24px, 6vw, 42px); border: 1px solid rgba(46, 80, 63, .12); border-radius: 22px; background: rgba(255, 255, 251, .94); box-shadow: 0 24px 70px rgba(33, 53, 39, .11); }
+.brand { display: flex; align-items: center; gap: 9px; color: #274c3f; font-size: 14px; font-weight: 750; letter-spacing: -.02em; }
+.brandMark { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 8px; background: #2f8a72; color: white; font-size: 13px; }
+.eyebrow { margin: 34px 0 8px; color: #638275; font-size: 10px; font-weight: 800; letter-spacing: .15em; }
+.card h1 { margin: 0; color: #293b32; font-size: clamp(27px, 5vw, 34px); letter-spacing: -.04em; }
+.description { margin: 10px 0 24px; color: #718078; font-size: 14px; line-height: 1.6; }
+.sessionHint { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: #527365; font-size: 12px; font-weight: 700; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #48a383; box-shadow: 0 0 0 4px rgba(72, 163, 131, .12); }
+.button { display: inline-flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; border: 0; border-radius: 11px; background: #2f806b; color: #fff; font: inherit; font-size: 14px; font-weight: 750; text-decoration: none; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+.button:hover:not(:disabled) { transform: translateY(-1px); background: #276e5b; }
+.button:focus-visible { outline: 3px solid rgba(47, 128, 107, .35); outline-offset: 3px; }
+.button:disabled { cursor: wait; opacity: .7; }
+.loginPrompt p { color: #64746b; font-size: 13px; line-height: 1.65; }
+.loginPrompt .button { margin: 8px 0; }
+.hint { margin: 14px 0 0; color: #87928a; font-size: 11px; line-height: 1.6; }
+.message, .success { margin: 16px 0; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.55; }
+.message { border: 1px solid #f0d7c9; background: #fff5ee; color: #9a4c32; }
+.success { border: 1px solid #cce5d7; background: #edf8f1; color: #25634c; }
