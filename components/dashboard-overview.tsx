@@ -77,6 +77,23 @@ const studentActivity = [
   { title: 'Timetable updated for Friday', detail: 'History now starts at 11:30 AM in Room 204 on Friday, December 4.', time: 'Nov 27', icon: CalendarDays, tone: 'is-timetable' },
 ]
 
+const studentAttendanceSplit = [
+  { name: 'Attended', value: 46, fill: '#528b75' },
+  { name: 'Missed', value: 4, fill: '#d98672' },
+]
+
+const facultyAttendanceByClass = [
+  { subject: 'Math', attendance: 95 },
+  { subject: 'Physics', attendance: 88 },
+  { subject: 'Biology', attendance: 93 },
+  { subject: 'English', attendance: 96 },
+]
+
+const facultyAttendanceSplit = [
+  { name: 'Present', value: 46, fill: '#528b75' },
+  { name: 'Absent', value: 4, fill: '#d98672' },
+]
+
 function StudentAttendanceOverview({ onNavigate }: { onNavigate: (section: string) => void }) {
   return <section className="dash-overview-card student-attendance-card" aria-labelledby="student-attendance-title">
     <div className="dash-section-title"><div><p className="dash-card-eyebrow">ATTENDANCE OVERVIEW</p><h2 id="student-attendance-title">You’re showing up consistently</h2><p>Semester attendance across your enrolled courses.</p></div><CalendarDays aria-hidden="true" /></div>
@@ -120,6 +137,56 @@ function StudentRecentActivity({ onNavigate }: { onNavigate: (section: string) =
   </section>
 }
 
+function ProfileAttendanceCharts({ profile }: { profile: 'donor' | 'hospital' }) {
+  if (profile === 'donor') {
+    return <div className="profile-visualization-grid" aria-label="Student attendance visualizations">
+      <section className="dash-overview-card profile-chart-card" aria-labelledby="student-subject-chart-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">COURSE COMPARISON</p><h2 id="student-subject-chart-title">Attendance by subject</h2><p>Semester attendance across your enrolled courses.</p></div><BarChart3 aria-hidden="true" /></div>
+        <div className="profile-chart-plot" role="img" aria-label="Attendance by subject: Mathematics 96 percent, Physics 88 percent, Biology 94 percent, and English 100 percent.">
+          <ResponsiveContainer width="100%" height="100%"><BarChart data={studentSubjects} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="rgba(96,76,43,.1)" strokeDasharray="4 4" />
+            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#887653', fontSize: 10 }} />
+            <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} axisLine={false} tickLine={false} tick={{ fill: '#887653', fontSize: 9 }} tickFormatter={(value) => `${value}%`} />
+            <Tooltip formatter={(value) => [`${value}%`, 'Attendance']} />
+            <Bar dataKey="attendance" name="Attendance" fill="#73967c" radius={[6, 6, 0, 0]} maxBarSize={34} />
+          </BarChart></ResponsiveContainer>
+        </div>
+      </section>
+      <section className="dash-overview-card profile-chart-card" aria-labelledby="student-semester-chart-title">
+        <div className="dash-section-title"><div><p className="dash-card-eyebrow">SEMESTER SNAPSHOT</p><h2 id="student-semester-chart-title">Classes attended</h2><p>46 of 50 scheduled classes this semester.</p></div><CalendarDays aria-hidden="true" /></div>
+        <div className="profile-chart-donut" role="img" aria-label="46 of 50 classes attended, 92 percent overall.">
+          <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={studentAttendanceSplit} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="88%" paddingAngle={3} stroke="none">{studentAttendanceSplit.map((item) => <Cell key={item.name} fill={item.fill} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
+          <div className="profile-chart-center"><strong>92%</strong><span>attended</span></div>
+        </div>
+        <div className="profile-chart-legend"><span><i className="is-present" />Attended <strong>46</strong></span><span><i className="is-absent" />Missed <strong>4</strong></span></div>
+      </section>
+    </div>
+  }
+
+  return <div className="profile-visualization-grid" aria-label="Faculty attendance visualizations">
+    <section className="dash-overview-card profile-chart-card" aria-labelledby="faculty-class-chart-title">
+      <div className="dash-section-title"><div><p className="dash-card-eyebrow">CLASS COMPARISON · SAMPLE</p><h2 id="faculty-class-chart-title">Attendance by class</h2><p>Current attendance rate across assigned classes.</p></div><BarChart3 aria-hidden="true" /></div>
+      <div className="profile-chart-plot" role="img" aria-label="Attendance by class: Mathematics 95 percent, Physics 88 percent, Biology 93 percent, and English 96 percent.">
+        <ResponsiveContainer width="100%" height="100%"><BarChart data={facultyAttendanceByClass} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="rgba(96,76,43,.1)" strokeDasharray="4 4" />
+          <XAxis dataKey="subject" axisLine={false} tickLine={false} tick={{ fill: '#887653', fontSize: 10 }} />
+          <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} axisLine={false} tickLine={false} tick={{ fill: '#887653', fontSize: 9 }} tickFormatter={(value) => `${value}%`} />
+          <Tooltip formatter={(value) => [`${value}%`, 'Attendance']} />
+          <Bar dataKey="attendance" name="Attendance" fill="#73967c" radius={[6, 6, 0, 0]} maxBarSize={34} />
+        </BarChart></ResponsiveContainer>
+      </div>
+    </section>
+    <section className="dash-overview-card profile-chart-card" aria-labelledby="faculty-today-chart-title">
+      <div className="dash-section-title"><div><p className="dash-card-eyebrow">TODAY&apos;S SNAPSHOT · SAMPLE</p><h2 id="faculty-today-chart-title">Attendance split</h2><p>Roll call across today&apos;s assigned classes.</p></div><CheckCircle2 aria-hidden="true" /></div>
+      <div className="profile-chart-donut" role="img" aria-label="46 students present and 4 absent, 92 percent attendance today.">
+        <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={facultyAttendanceSplit} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="88%" paddingAngle={3} stroke="none">{facultyAttendanceSplit.map((item) => <Cell key={item.name} fill={item.fill} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
+        <div className="profile-chart-center"><strong>92%</strong><span>present today</span></div>
+      </div>
+      <div className="profile-chart-legend"><span><i className="is-present" />Present <strong>46</strong></span><span><i className="is-absent" />Absent <strong>4</strong></span></div>
+    </section>
+  </div>
+}
+
 function DonorOverview({ name, onNavigate, copyTone }: { name: string; onNavigate: (section: string) => void; copyTone: CopyTone }){
   return <section className="dash-overview donor-overview" aria-label="Student dashboard overview">
     <OverviewHeader {...getOverviewCopy('donor', name, copyTone)} icon={BookOpen} />
@@ -129,6 +196,7 @@ function DonorOverview({ name, onNavigate, copyTone }: { name: string; onNavigat
       <StudentTodayTimetable onNavigate={onNavigate} />
       <StudentRecentActivity onNavigate={onNavigate} />
     </div>
+    <ProfileAttendanceCharts profile="donor" />
     <section className="dash-overview-card dash-alerts-card"><div className="dash-section-title"><div><p className="dash-card-eyebrow">QUICK ACCESS</p><h2>Your learning workspace</h2><p>Jump straight to the tools you use most.</p></div><GraduationCap aria-hidden="true" /></div><div className="student-quick-links">
       <button className="dash-text-action" type="button" onClick={() => onNavigate('My Profile')}>Update my profile <ArrowRight /></button>
       <button className="dash-text-action" type="button" onClick={() => onNavigate('Attendance Reports')}>Attendance reports <ArrowRight /></button>
@@ -191,6 +259,7 @@ function HospitalOverview({ name, onNavigate, copyTone }: { name: string; onNavi
           <button type="button" className="dash-text-action" onClick={() => onNavigate('Attendance Records')}>Review attendance <ArrowRight aria-hidden="true" /></button>
         </div>
       </section>
+      <ProfileAttendanceCharts profile="hospital" />
       <section className="dash-overview-card faculty-quick-links" aria-label="Faculty quick links">
         <p className="dash-card-eyebrow">QUICK ACCESS</p>
         <button type="button" className="dash-text-action" onClick={() => onNavigate('Academic Notes')}>Academic notes <ArrowRight aria-hidden="true" /></button>
