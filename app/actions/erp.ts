@@ -103,13 +103,9 @@ export async function removeStudentProfilePhoto() {
   return { removed: true }
 }
 
-export async function matchStudentFace(formData: FormData) {
-  const { membership } = await requireRole('faculty', 'class_teacher', 'hod')
-  const probe = formData.get('probe')
-  if (!(probe instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(probe.type) || probe.size < 1 || probe.size > 8 * 1024 * 1024) {
-    throw new Error('Choose a portrait under 8 MB in JPEG, PNG, or WebP format.')
-  }
+type FaceMatchStudent = { studentId: string; name: string; studentNumber: string | null; image: string | null }
 
+async function compareFaceWithRoster(probe: File, roster: FaceMatchStudent[]) {
   const serviceBase = process.env.FACE_RECOGNITION_SERVICE_URL
   const serviceToken = process.env.FACE_RECOGNITION_SERVICE_TOKEN
   if (!serviceBase || !serviceToken) throw new Error('Face matching is not configured. Add the service URL and bearer token to the project environment.')
@@ -123,14 +119,6 @@ export async function matchStudentFace(formData: FormData) {
   } catch {
     throw new Error('The configured face service URL is invalid; use an HTTPS base URL.')
   }
-
-  const roster = await db.select({ studentId: authUsers.id, name: authUsers.name, studentNumber: erpMemberships.studentNumber, image: authUsers.image })
-    .from(erpMemberships)
-    .innerJoin(authUsers, eq(erpMemberships.userId, authUsers.id))
-    .where(and(eq(erpMemberships.departmentId, membership.departmentId!), eq(erpMemberships.role, 'student'), eq(erpMemberships.status, 'active')))
-    .orderBy(authUsers.name)
-    .limit(101)
-  if (roster.length > 100) throw new Error('This department has more than 100 active students. Narrow the roster before matching.')
 
   const payload = new FormData()
   payload.append('probe', probe, 'probe')
@@ -153,7 +141,7 @@ export async function matchStudentFace(formData: FormData) {
     payload.append(field, new Blob([bytes], { type: reference.blob.contentType }), `${field}.${reference.blob.contentType.split('/')[1]}`)
   }
 
-  if (!references.length) throw new Error('No active students in your department have uploaded a consented reference photo yet.')
+  if (!references.length) throw new Error('No enrolled students have uploaded a consented reference photo yet.')
   payload.append('references', JSON.stringify(references))
 
   let response: Response
@@ -188,6 +176,51 @@ export async function matchStudentFace(formData: FormData) {
   }).sort((a, b) => b.confidence - a.confidence).slice(0, 5)
 
   return { matches }
+}
+
+function isValidFaceProbe(probe: FormDataEntryValue | null): probe is File {
+  return probe instanceof File && ['image/jpeg', 'image/png', 'image/webp'].includes(probe.type) && probe.size > 0 && probe.size <= 8 * 1024 * 1024
+}
+
+export async function matchStudentFace(formData: FormData) {
+  const { membership } = await requireRole('faculty', 'class_teacher', 'hod')
+  const probe = formData.get('probe')
+  if (!isValidFaceProbe(probe)) throw new Error('Choose a portrait under 8 MB in JPEG, PNG, or WebP format.')
+
+  const roster = await db.select({ studentId: authUsers.id, name: authUsers.name, studentNumber: erpMemberships.studentNumber, image: authUsers.image })
+    .from(erpMemberships)
+    .innerJoin(authUsers, eq(erpMemberships.userId, authUsers.id))
+    .where(and(eq(erpMemberships.departmentId, membership.departmentId!), eq(erpMemberships.role, 'student'), eq(erpMemberships.status, 'active')))
+    .orderBy(authUsers.name)
+    .limit(101)
+  if (roster.length > 100) throw new Error('This department has more than 100 active students. Narrow the roster before matching.')
+  return compareFaceWithRoster(probe, roster)
+}
+
+export async function matchAttendanceCapture(formData: FormData) {
+  const { user, membership, role } = await requireRole('faculty', 'class_teacher', 'hod')
+  const classSubjectId = String(formData.get('classSubjectId') ?? '')
+  const probe = formData.get('file')
+  if (!/^[0-9a-f-]{36}$/i.test(classSubjectId)) throw new Error('Choose a valid class subject.')
+  if (!isValidFaceProbe(probe)) throw new Error('The saved camera image could not be matched. Use a JPEG, PNG, or WebP image under 8 MB.')
+
+  const [assignment] = await db.select({ id: erpClassSubjects.id, classId: erpClasses.id, departmentId: erpClasses.departmentId, classTeacherId: erpClasses.classTeacherId, facultyId: erpClassSubjects.facultyId })
+    .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .where(eq(erpClassSubjects.id, classSubjectId)).limit(1)
+  const canMatch = assignment && assignment.departmentId === membership.departmentId && (
+    role === 'hod' || (role === 'faculty' && assignment.facultyId === user.id) || (role === 'class_teacher' && assignment.classTeacherId === user.id)
+  )
+  if (!canMatch) throw new Error('You are not assigned to this class subject.')
+
+  const roster = await db.select({ studentId: authUsers.id, name: authUsers.name, studentNumber: erpMemberships.studentNumber, image: authUsers.image })
+    .from(erpEnrollments)
+    .innerJoin(erpMemberships, eq(erpEnrollments.studentId, erpMemberships.userId))
+    .innerJoin(authUsers, eq(erpEnrollments.studentId, authUsers.id))
+    .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.role, 'student'), eq(erpMemberships.status, 'active')))
+    .orderBy(authUsers.name)
+    .limit(101)
+  if (roster.length > 100) throw new Error('This class has more than 100 active students. Narrow the class before matching.')
+  return compareFaceWithRoster(probe, roster)
 }
 
 export async function getAcademicWorkspace() {

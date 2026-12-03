@@ -214,7 +214,7 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
             {(photoSrc || photoMetadata?.hasPhoto) && <button className="student-avatar-remove" type="button" disabled={photoBusy} onClick={() => void removeProfilePhoto()}><X aria-hidden="true" /> Remove</button>}
           </div>
         </div>
-        <label className="student-photo-consent"><input type="checkbox" checked={photoConsent} onChange={(event) => setPhotoConsent(event.target.checked)} /><span><strong>Consent to photo matching</strong><small>Your photo is stored privately and may be sent to the configured face service when faculty request a possible match. You can remove it at any time.</small></span></label>
+        <label className="student-photo-consent"><input type="checkbox" checked={photoConsent} onChange={(event) => setPhotoConsent(event.target.checked)} /><span><strong>Consent to photo matching</strong><small>Your photo is stored privately and may be sent to the configured face service when faculty run live camera matching for your enrolled class, or request a possible match. You can remove it at any time.</small></span></label>
         <h2>{profile.fullName || 'Student name'}</h2><p>Student · {profile.department}</p><span className="student-status"><Check aria-hidden="true" /> Active student</span>
         <div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>{profile.studentId || 'Not provided'}</small></span></div>
       </aside>

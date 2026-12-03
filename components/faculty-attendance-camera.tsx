@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Camera, CircleStop, ScanFace } from 'lucide-react'
-import { saveAttendanceCapture } from '@/app/actions/erp'
+import { matchAttendanceCapture, saveAttendanceCapture } from '@/app/actions/erp'
 import styles from './faculty-manual-attendance.module.css'
 
 type Capture = { pathname: string; capturedAt: string }
+type FaceMatches = Awaited<ReturnType<typeof matchAttendanceCapture>>['matches']
 
 export default function FacultyAttendanceCamera({
   classSubjectId,
@@ -24,6 +25,8 @@ export default function FacultyAttendanceCamera({
   const [active, setActive] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [faceMatches, setFaceMatches] = useState<Record<string, FaceMatches>>({})
+  const [faceMatchErrors, setFaceMatchErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     const video = videoRef.current
@@ -59,7 +62,7 @@ export default function FacultyAttendanceCamera({
       })
       streamRef.current = stream
       setActive(true)
-      setMessage('Camera is live. OpenCV checks the frame; a review image is saved every 3 seconds.')
+      setMessage('Camera is live. A review image is saved and checked against this class roster every 3 seconds.')
     } catch (reason) {
       const name = reason instanceof DOMException ? reason.name : ''
       setError(name === 'NotAllowedError'
@@ -105,7 +108,20 @@ export default function FacultyAttendanceCamera({
       formData.set('sessionDate', sessionDate)
       formData.set('file', new File([image], `attendance-${Date.now()}.jpg`, { type: 'image/jpeg' }))
       const saved = await saveAttendanceCapture(formData)
-      setMessage(`Saved review image ${new Date(saved.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`)
+      const capturedTime = new Date(saved.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      setMessage(`Saved review image at ${capturedTime}. Checking enrolled students’ consented reference photos…`)
+      try {
+        const matchForm = new FormData()
+        matchForm.set('classSubjectId', classSubjectId)
+        matchForm.set('file', new File([image], `attendance-match-${Date.now()}.jpg`, { type: 'image/jpeg' }))
+        const result = await matchAttendanceCapture(matchForm)
+        setFaceMatches((current) => ({ ...current, [saved.pathname]: result.matches }))
+        setMessage(`Saved and matched the ${capturedTime} camera image. Review any suggested identities below.`)
+      } catch (reason) {
+        const detail = reason instanceof Error ? reason.message : 'Face matching could not be completed.'
+        setFaceMatchErrors((current) => ({ ...current, [saved.pathname]: detail }))
+        setMessage(`Saved the ${capturedTime} review image; matching was unavailable.`)
+      }
       onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The image could not be saved. Please try again.')
@@ -117,7 +133,7 @@ export default function FacultyAttendanceCamera({
   return <section className={styles.cameraCard} aria-labelledby="attendance-camera-title">
     <div className={styles.cameraHeading}>
       <span className={styles.cameraIcon}><ScanFace aria-hidden="true" /></span>
-      <div><h3 id="attendance-camera-title">Live camera review</h3><p>OpenCV checks frame lighting; images are saved privately for faculty review. No face recognition or automatic attendance marking.</p></div>
+      <div><h3 id="attendance-camera-title">Live camera review</h3><p>Each new saved frame is compared with consented reference photos for active students enrolled in this class. Suggested identities appear for faculty review; matching never marks attendance.</p></div>
     </div>
     <div className={styles.cameraControls}>
       {!active
@@ -131,7 +147,13 @@ export default function FacultyAttendanceCamera({
     {captures.length > 0 && <div className={styles.captureGallery} aria-label="Saved attendance review images">
       {captures.map((capture) => <figure key={capture.pathname}>
         <img src={`/api/erp/attendance/captures?classSubjectId=${encodeURIComponent(classSubjectId)}&sessionDate=${encodeURIComponent(sessionDate)}&pathname=${encodeURIComponent(capture.pathname)}`} alt={`Saved classroom image from ${new Date(capture.capturedAt).toLocaleString()}`} />
-        <figcaption>{new Date(capture.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</figcaption>
+        <figcaption>
+          <span>{new Date(capture.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+          {faceMatchErrors[capture.pathname] && <small className={styles.captureMatchError}>Matching unavailable: {faceMatchErrors[capture.pathname]}</small>}
+          {faceMatches[capture.pathname] && (faceMatches[capture.pathname].length > 0
+            ? <ul className={styles.captureMatches} aria-label="Possible student matches for faculty review">{faceMatches[capture.pathname].slice(0, 3).map((match) => <li key={match.studentId}><strong>{match.name}</strong><span>{Math.round(match.confidence * 100)}% possible match</span></li>)}</ul>
+            : <small className={styles.captureMatchEmpty}>No likely match; verify manually.</small>)}
+        </figcaption>
       </figure>)}
     </div>}
   </section>
