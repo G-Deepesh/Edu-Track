@@ -184,7 +184,7 @@ export async function matchStudentFace(formData: FormData) {
     if (typeof candidate.studentId !== 'string' || typeof candidate.confidence !== 'number' || !Number.isFinite(candidate.confidence) || candidate.confidence < 0 || candidate.confidence > 1) return []
     const student = allowedStudents.get(candidate.studentId)
     if (!student || !references.some((reference) => reference.studentId === student.studentId)) return []
-    return [{ studentId: student.studentId, name: student.name, studentNumber: student.studentNumber, confidence: candidate.confidence }]
+    return [{ studentId: student.studentId, name: student.name, studentNumber: student.studentNumber, confidence: candidate.confidence, imageUrl: `/api/erp/profile-photo?studentId=${encodeURIComponent(student.studentId)}` }]
   }).sort((a, b) => b.confidence - a.confidence).slice(0, 5)
 
   return { matches }

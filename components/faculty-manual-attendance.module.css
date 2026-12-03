@@ -112,8 +112,13 @@
 .faceMatchSummary { margin:0; color:#403722; font-size:12px; font-weight:750; }
 .faceMatchResults ol { display:flex; flex-direction:column; gap:7px; margin:0; padding:0; list-style:none; }
 .faceMatchResults li { display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid rgba(96,76,43,.1); border-radius:10px; background:rgba(255,255,255,.7); }
-.faceMatchAvatar { display:grid; width:32px; height:32px; flex:none; place-items:center; border-radius:50%; background:#e7f4ef; color:#267a66; }
-.faceMatchAvatar svg { width:16px; height:16px; }
+.faceMatchAvatar { display:grid; width:56px; height:56px; flex:none; overflow:hidden; place-items:center; border-radius:10px; background:#e7f4ef; color:#267a66; }
+.faceMatchAvatar img { display:block; width:100%; height:100%; object-fit:cover; }
+.faceMatchAvatar svg { display:none; width:20px; height:20px; }
+.faceMatchReviewAction { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.faceMatchReviewAction button { min-height:36px; padding:0 12px; border:0; border-radius:9px; background:#328c76; color:#fff; font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.faceMatchReviewAction button:focus-visible { outline:2px solid #247562; outline-offset:3px; }
+.faceMatchReviewAction p { margin:0; color:#466b50; font-size:10px; }
 .faceMatchIdentity { display:flex; min-width:0; flex:1; flex-direction:column; gap:3px; }
 .faceMatchIdentity strong { overflow:hidden; color:#403722; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
 .faceMatchIdentity small,.faceMatchConfidence small { color:#887653; font-size:9px; }

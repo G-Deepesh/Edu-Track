@@ -11,11 +11,13 @@ export default function FacultyFaceMatch() {
   const [result, setResult] = useState<FaceMatchResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [reviewed, setReviewed] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
     setResult(null)
+    setReviewed(false)
     setBusy(true)
     try {
       const response = await matchStudentFace(new FormData(event.currentTarget))
@@ -30,7 +32,7 @@ export default function FacultyFaceMatch() {
   return <section className={styles.faceMatchCard} aria-labelledby="face-match-title">
     <div className={styles.faceMatchHeading}>
       <span className={styles.faceMatchIcon}><ScanFace aria-hidden="true" /></span>
-      <div><p className={styles.kicker}>ASSISTED IDENTIFICATION</p><h2 id="face-match-title">Match a student photo</h2><p>Compare one portrait with consented, active student profile photos in your department.</p></div>
+      <div><p className={styles.kicker}>ASSISTED IDENTIFICATION</p><h2 id="face-match-title">Match a student photo</h2><p>Compare one portrait with consented, active student photos in your department. Possible matches appear here for your manual review.</p></div>
     </div>
     <form className={styles.faceMatchForm} onSubmit={(event) => void submit(event)}>
       <label className={styles.faceMatchUpload}><Upload aria-hidden="true" /><span>Choose a clear portrait</span><input name="probe" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required /></label>
@@ -41,11 +43,14 @@ export default function FacultyFaceMatch() {
     {result && <div className={styles.faceMatchResults} aria-live="polite">
       <p className={styles.faceMatchSummary}>{result.matches.length ? `${result.matches.length} possible match${result.matches.length === 1 ? '' : 'es'} found` : 'No likely match found'}</p>
       {result.matches.length > 0 && <ol>{result.matches.map((match) => <li key={match.studentId}>
-        <span className={styles.faceMatchAvatar}><UserRound aria-hidden="true" /></span>
+        <span className={styles.faceMatchAvatar}><img src={match.imageUrl} alt={`Reference photo for ${match.name}`} onError={(event) => { event.currentTarget.style.display = 'none'; (event.currentTarget.nextElementSibling as HTMLElement).style.display = 'block' }} /><UserRound aria-hidden="true" /></span>
         <span className={styles.faceMatchIdentity}><strong>{match.name}</strong><small>{match.studentNumber || 'Student number not set'}</small></span>
         <span className={styles.faceMatchConfidence}>{Math.round(match.confidence * 100)}%<small>service confidence</small></span>
       </li>)}</ol>}
-      <p className={styles.faceMatchCaveat}>A confidence score is not proof of identity. Confirm with the student and the class roster before taking action.</p>
+      <p className={styles.faceMatchCaveat}>Review every suggested face against the live student and class roster. Results never mark attendance automatically.</p>
+      {result.matches.length > 0 && <div className={styles.faceMatchReviewAction}>
+        {!reviewed ? <button type="button" onClick={() => setReviewed(true)}>I&apos;ve reviewed these suggestions</button> : <p role="status">Manual review acknowledged. No attendance record was changed.</p>}
+      </div>}
     </div>}
   </section>
 }
