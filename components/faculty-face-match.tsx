@@ -45,7 +45,7 @@ export default function FacultyFaceMatch() {
       {result.matches.length > 0 && <ol>{result.matches.map((match) => <li key={match.studentId}>
         <span className={styles.faceMatchAvatar}><img src={match.imageUrl} alt={`Reference photo for ${match.name}`} onError={(event) => { event.currentTarget.style.display = 'none'; (event.currentTarget.nextElementSibling as HTMLElement).style.display = 'block' }} /><UserRound aria-hidden="true" /></span>
         <span className={styles.faceMatchIdentity}><strong>{match.name}</strong><small>{match.studentNumber || 'Student number not set'}</small></span>
-        <span className={styles.faceMatchConfidence}>{Math.round(match.confidence * 100)}%<small>service confidence</small></span>
+        <span className={styles.faceMatchConfidence}>{Math.round(match.confidence * 100)}%<small>similarity score, not probability</small></span>
       </li>)}</ol>}
       <p className={styles.faceMatchCaveat}>Review every suggested face against the live student and class roster. Results never mark attendance automatically.</p>
       {result.matches.length > 0 && <div className={styles.faceMatchReviewAction}>
