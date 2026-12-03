@@ -27,6 +27,7 @@ export default function FacultyAttendanceCamera({
   const [error, setError] = useState('')
   const [faceMatches, setFaceMatches] = useState<Record<string, FaceMatches>>({})
   const [faceMatchErrors, setFaceMatchErrors] = useState<Record<string, string>>({})
+  const [pendingReview, setPendingReview] = useState<{ pathname: string; matches: FaceMatches } | null>(null)
 
   useEffect(() => {
     const video = videoRef.current
@@ -116,7 +117,13 @@ export default function FacultyAttendanceCamera({
         matchForm.set('file', new File([image], `attendance-match-${Date.now()}.jpg`, { type: 'image/jpeg' }))
         const result = await matchAttendanceCapture(matchForm)
         setFaceMatches((current) => ({ ...current, [saved.pathname]: result.matches }))
-        setMessage(`Saved and matched the ${capturedTime} camera image. Review any suggested identities below.`)
+        if (result.matches.length > 0) {
+          stopCamera()
+          setPendingReview({ pathname: saved.pathname, matches: result.matches })
+          setMessage(`Matching paused at ${capturedTime}. Review the suggested student photos before starting another capture.`)
+        } else {
+          setMessage(`No likely match for the ${capturedTime} image. Review the roster manually; capture will continue.`)
+        }
       } catch (reason) {
         const detail = reason instanceof Error ? reason.message : 'Face matching could not be completed.'
         setFaceMatchErrors((current) => ({ ...current, [saved.pathname]: detail }))
@@ -137,13 +144,22 @@ export default function FacultyAttendanceCamera({
     </div>
     <div className={styles.cameraControls}>
       {!active
-        ? <button className={styles.cameraButton} type="button" onClick={() => void startCamera()} disabled={!classSubjectId}><Camera aria-hidden="true" />Allow front camera &amp; start capture</button>
+        ? <button className={styles.cameraButton} type="button" onClick={() => void startCamera()} disabled={!classSubjectId || Boolean(pendingReview)}><Camera aria-hidden="true" />Allow front camera &amp; start capture</button>
         : <button className={styles.cameraButton} type="button" onClick={stopCamera}><CircleStop aria-hidden="true" />Stop camera</button>}
       <span>{captures.length} / 40 saved for this class and date</span>
     </div>
     {active && <video ref={videoRef} className={styles.cameraPreview} autoPlay muted playsInline aria-label="Live front-facing camera preview" />}
     {error && <p className={styles.cameraError} role="alert">{error}</p>}
     {message && <p className={styles.cameraMessage} role="status" aria-live="polite">{message}</p>}
+    {pendingReview && <section className={styles.matchReviewPanel} aria-labelledby="match-review-title">
+      <div><h4 id="match-review-title">Review possible student matches</h4><p>Compare each reference photo with the student in class. Recognition is only a suggestion and will not change attendance.</p></div>
+      <ul className={styles.captureMatches} aria-label="Students suggested for manual review">{pendingReview.matches.map((match) => <li key={match.studentId}>
+        <img className={styles.captureMatchPhoto} src={match.imageUrl} alt={`Reference photo for ${match.name}`} />
+        <span className={styles.captureMatchDetails}><strong>{match.name}</strong><small>{match.studentNumber || 'Student ID not set'}</small></span>
+        <span className={styles.captureMatchConfidence}>{Math.round(match.confidence * 100)}%<small>possible match</small></span>
+      </li>)}</ul>
+      <button className={styles.reviewMatchesButton} type="button" onClick={() => { setPendingReview(null); setMessage('Manual review acknowledged. Start the camera again when you are ready.') }}>I&apos;ve reviewed these suggestions</button>
+    </section>}
     {captures.length > 0 && <div className={styles.captureGallery} aria-label="Saved attendance review images">
       {captures.map((capture) => <figure key={capture.pathname}>
         <img src={`/api/erp/attendance/captures?classSubjectId=${encodeURIComponent(classSubjectId)}&sessionDate=${encodeURIComponent(sessionDate)}&pathname=${encodeURIComponent(capture.pathname)}`} alt={`Saved classroom image from ${new Date(capture.capturedAt).toLocaleString()}`} />
@@ -151,7 +167,7 @@ export default function FacultyAttendanceCamera({
           <span>{new Date(capture.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
           {faceMatchErrors[capture.pathname] && <small className={styles.captureMatchError}>Matching unavailable: {faceMatchErrors[capture.pathname]}</small>}
           {faceMatches[capture.pathname] && (faceMatches[capture.pathname].length > 0
-            ? <ul className={styles.captureMatches} aria-label="Possible student matches for faculty review">{faceMatches[capture.pathname].slice(0, 3).map((match) => <li key={match.studentId}><strong>{match.name}</strong><span>{Math.round(match.confidence * 100)}% possible match</span></li>)}</ul>
+            ? <ul className={styles.captureMatches} aria-label="Possible student matches for faculty review">{faceMatches[capture.pathname].slice(0, 3).map((match) => <li key={match.studentId}><img className={styles.captureMatchPhoto} src={match.imageUrl} alt={`Reference photo for ${match.name}`} /><span className={styles.captureMatchDetails}><strong>{match.name}</strong><small>{match.studentNumber || 'Student ID not set'}</small></span><span className={styles.captureMatchConfidence}>{Math.round(match.confidence * 100)}%<small>possible match</small></span></li>)}</ul>
             : <small className={styles.captureMatchEmpty}>No likely match; verify manually.</small>)}
         </figcaption>
       </figure>)}

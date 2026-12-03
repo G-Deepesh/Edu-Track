@@ -79,9 +79,20 @@
 .captureGallery img { display: block; width: 100%; height: 88px; object-fit: cover; background: #e9eee9; }
 .captureGallery figcaption { display: flex; flex-direction: column; gap: 5px; padding: 6px 7px; color: #766443; font-size: 9px; }
 .captureMatches { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.captureMatches li { display: flex; flex-direction: column; gap: 2px; }
-.captureMatches strong { overflow: hidden; color: #403722; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.captureMatches span { color: #247562; font-size: 8px; font-weight: 700; }
+.captureMatches li { display: flex; align-items: center; gap: 9px; }
+.captureMatches strong { overflow: hidden; color: #403722; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.captureMatches span { color: #247562; font-size: 9px; font-weight: 700; }
+.captureMatchPhoto { display: block; width: 46px; height: 46px; flex: none; border-radius: 8px; background: #e7f4ef; object-fit: cover; }
+.captureMatchDetails { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
+.captureMatchDetails small, .captureMatchConfidence small { color: #887653; font-size: 9px; font-weight: 500; }
+.captureMatchConfidence { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 2px; color: #247562; font-size: 11px; font-weight: 800; }
+.matchReviewPanel { display: flex; max-width: 680px; flex-direction: column; gap: 10px; padding: 13px; border: 1px solid rgba(50, 140, 118, .25); border-radius: 12px; background: #fffdf5; }
+.matchReviewPanel h4 { margin: 0; color: #403722; font-size: 12px; }
+.matchReviewPanel p { margin: 4px 0 0; color: #766443; font-size: 10px; line-height: 1.5; }
+.matchReviewPanel .captureMatches { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.matchReviewPanel .captureMatches li { padding: 8px; border: 1px solid rgba(96, 76, 43, .1); border-radius: 9px; background: rgba(242, 249, 245, .7); }
+.reviewMatchesButton { align-self: flex-start; min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: #328c76; color: #fff; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
+.reviewMatchesButton:focus-visible { outline: 2px solid #247562; outline-offset: 3px; }
 .captureMatchEmpty, .captureMatchError { display: block; line-height: 1.4; }
 .captureMatchError { color: #923a43; }
 .qrCard { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 14px 0 18px; padding: 15px; border: 1px solid rgba(50, 140, 118, .16); border-radius: 13px; background: rgba(242, 249, 245, .72); }
