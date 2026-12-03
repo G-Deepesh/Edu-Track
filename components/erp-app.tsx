@@ -350,7 +350,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
             <div className="dashboard-profile-list" role="group" aria-label="Choose a dashboard profile">
               {dashboardProfileOptions.map((profile) => {
                 const ProfileIcon = profile.icon
-                return <button type="button" key={profile.id} aria-pressed={selectedProfile === profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null) }}>
+                return <button type="button" key={profile.id} aria-pressed={selectedProfile === profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} onClick={() => { setSelectedProfile(profile.id); setActive(profile.id === 'hospital' ? 'Attendance' : 'Overview'); setActiveSubfeatureLabel(null) }}>
                   <span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span>
                   <span><strong>{profile.label}</strong><small>{profile.description}</small></span>
                   {selectedProfile === profile.id && <Check aria-hidden="true" />}

@@ -371,8 +371,8 @@ function CaptureStep({
     <aside className={styles.sideColumn}>
       <section className={styles.card} aria-labelledby="manual-review-next-title">
         <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>NEXT STEP</p><h2 id="manual-review-next-title">Manual roster review</h2></div><ClipboardCheck className={styles.headingIcon} aria-hidden="true" /></div>
-        <p className={styles.captureGuidance}>Photos are reference material only. You will mark each student present, absent, or excused yourself.</p>
-        <div className={styles.stepActions}><button type="button" className={styles.textButton} onClick={onBack}>Back to class</button><button type="button" className={styles.primaryButton} onClick={onContinue} disabled={!images.length}>Continue to manual review <ChevronRight aria-hidden="true" /></button></div>
+        <p className={styles.captureGuidance}>Photos are optional reference material. You can continue without a photo and mark each student present, absent, or excused yourself.</p>
+        <div className={styles.stepActions}><button type="button" className={styles.textButton} onClick={onBack}>Back to class</button><button type="button" className={styles.primaryButton} onClick={onContinue}>Continue to manual review <ChevronRight aria-hidden="true" /></button></div>
       </section>
     </aside>
   </div>
