@@ -18,6 +18,23 @@
 .tabs button:hover { background: rgba(84, 143, 127, .08); }
 .tabs button.activeTab { border-color: rgba(50, 140, 118, .2); background: #e7f4ef; color: #247562; font-weight: 700; }
 .rosterHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.reviewPanel { display: flex; flex-direction: column; gap: 14px; margin: 0 0 16px; padding: 14px; border: 1px solid rgba(50, 140, 118, .15); border-radius: 12px; background: rgba(242, 249, 245, .65); }
+.reviewStats { display: flex; flex-wrap: wrap; gap: 8px; }
+.reviewStats span { display: inline-flex; align-items: baseline; gap: 5px; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, .7); color: #766443; font-size: 10px; }
+.reviewStats strong { color: #403722; font-size: 13px; font-variant-numeric: tabular-nums; }
+.reviewStats .reviewPending { background: rgba(214, 160, 78, .14); color: #805d22; }
+.reviewStats .reviewPending strong { color: #805d22; }
+.reviewToolbar { display: flex; flex-direction: column; gap: 10px; }
+.reviewSearch { display: flex; width: min(100%, 330px); min-height: 38px; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid rgba(96, 76, 43, .17); border-radius: 9px; background: #fffdf5; color: #887653; }
+.reviewSearch svg { width: 15px; height: 15px; flex: none; }
+.reviewSearch input { width: 100%; border: 0; outline: 0; background: transparent; color: #403722; font: inherit; font-size: 11px; }
+.reviewSearch:focus-within { outline: 2px solid #328c76; outline-offset: 2px; }
+.reviewFilters { display: flex; flex-wrap: wrap; gap: 6px; }
+.reviewFilters button { min-height: 32px; padding: 6px 10px; border: 1px solid rgba(96, 76, 43, .14); border-radius: 999px; background: rgba(255, 255, 255, .55); color: #766443; font: inherit; font-size: 10px; cursor: pointer; }
+.reviewFilters button:hover { background: rgba(84, 143, 127, .1); }
+.reviewFilters button.activeReviewFilter { border-color: rgba(50, 140, 118, .3); background: #e7f4ef; color: #247562; font-weight: 750; }
+.reviewFilters button:focus-visible { outline: 2px solid #247562; outline-offset: 2px; }
+.unmarkedStatus { display: inline-flex; padding: 5px 8px; border: 1px dashed rgba(128, 93, 34, .35); border-radius: 999px; color: #805d22; font-size: 10px; font-weight: 700; }
 .controls { display: flex; gap: 9px; }
 .controls label { display: flex; min-width: 145px; flex-direction: column; gap: 5px; color: #55472f; font-size: 10px; font-weight: 700; }
 .controls select, .controls input, .tableWrap select { min-height: 38px; padding: 7px 9px; border: 1px solid rgba(96, 76, 43, .17); border-radius: 9px; background: #fffdf5; color: #403722; font: inherit; font-size: 11px; }
