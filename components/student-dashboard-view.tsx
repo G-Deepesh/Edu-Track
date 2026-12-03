@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import useSWR from 'swr'
+import { removeStudentProfilePhoto, saveStudentProfilePhoto } from '@/app/actions/erp'
 import { Bell, BookOpen, CalendarDays, Check, Clock3, FileText, GraduationCap, ImagePlus, Mail, MapPin, Phone, Save, ShieldCheck, UserRound, X } from 'lucide-react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
@@ -114,6 +116,13 @@ const defaultStudentProfile: Omit<StudentProfileData, 'fullName' | 'studentId'> 
 function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (name: string) => void }) {
   const [profile, setProfile] = useState<StudentProfileData>({ ...defaultStudentProfile, fullName: name, studentId: '' })
   const [notice, setNotice] = useState('')
+  const [photoConsent, setPhotoConsent] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const { data: photoMetadata, mutate: refreshPhotoMetadata } = useSWR<{ hasPhoto: boolean }>('/api/erp/profile-photo?metadata=1', async (url: string) => {
+    const response = await fetch(url)
+    return response.ok ? response.json() : { hasPhoto: false }
+  })
+  const photoSrc = profile.profileImage.startsWith('data:') ? profile.profileImage : photoMetadata?.hasPhoto ? '/api/erp/profile-photo' : ''
 
   useEffect(() => {
     try {
@@ -137,28 +146,50 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
     setNotice('')
   }
 
-  const handleProfileImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleProfileImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setNotice('Choose an image file to update the profile photo.')
+    if (!photoConsent) {
+      setNotice('Confirm the photo matching notice before uploading a reference photo.')
       return
     }
-    if (file.size > 1_500_000) {
-      setNotice('Choose an image smaller than 1.5 MB.')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 1_500_000) {
+      setNotice('Choose a JPEG, PNG, or WebP photo smaller than 1.5 MB.')
       return
     }
 
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setProfile((current) => ({ ...current, profileImage: reader.result as string }))
-        setNotice('Photo added. Save profile to keep it for this browser session.')
-      }
+    setPhotoBusy(true)
+    setNotice('')
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('consent', 'true')
+      await saveStudentProfilePhoto(formData)
+      const imageUrl = `/api/erp/profile-photo?updated=${Date.now()}`
+      setProfile((current) => ({ ...current, profileImage: imageUrl }))
+      await refreshPhotoMetadata()
+      setNotice('Reference photo saved privately to your student account.')
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : 'The profile photo could not be saved.')
+    } finally {
+      setPhotoBusy(false)
     }
-    reader.onerror = () => setNotice('Could not read that image. Please try another file.')
-    reader.readAsDataURL(file)
+  }
+
+  async function removeProfilePhoto() {
+    setPhotoBusy(true)
+    setNotice('')
+    try {
+      await removeStudentProfilePhoto()
+      setProfile((current) => ({ ...current, profileImage: '' }))
+      await refreshPhotoMetadata()
+      setNotice('Your private reference photo has been removed.')
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : 'The profile photo could not be removed.')
+    } finally {
+      setPhotoBusy(false)
+    }
   }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -177,12 +208,13 @@ function StudentProfile({ name, onNameChange }: { name: string; onNameChange: (n
     <form className="student-profile-layout" onSubmit={submit}>
       <aside className="student-panel student-profile-summary">
         <div className="student-avatar-tools">
-          <span className="student-avatar">{profile.profileImage ? <img src={profile.profileImage} alt={`${profile.fullName || 'Student'} profile`} /> : <UserRound aria-hidden="true" />}</span>
+          <span className="student-avatar">{photoSrc ? <img src={photoSrc} alt={`${profile.fullName || 'Student'} profile`} /> : <UserRound aria-hidden="true" />}</span>
           <div className="student-avatar-actions">
-            <label className="student-avatar-upload"><ImagePlus aria-hidden="true" /> Add photo<input className="sr-only" type="file" accept="image/*" onChange={handleProfileImageChange} /></label>
-            {profile.profileImage && <button className="student-avatar-remove" type="button" onClick={() => updateProfile('profileImage', '')}><X aria-hidden="true" /> Remove</button>}
+            <label className="student-avatar-upload"><ImagePlus aria-hidden="true" /> {photoBusy ? 'Saving…' : 'Add photo'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={handleProfileImageChange} /></label>
+            {(photoSrc || photoMetadata?.hasPhoto) && <button className="student-avatar-remove" type="button" disabled={photoBusy} onClick={() => void removeProfilePhoto()}><X aria-hidden="true" /> Remove</button>}
           </div>
         </div>
+        <label className="student-photo-consent"><input type="checkbox" checked={photoConsent} onChange={(event) => setPhotoConsent(event.target.checked)} /><span><strong>Consent to photo matching</strong><small>Your photo is stored privately and may be sent to the configured face service when faculty request a possible match. You can remove it at any time.</small></span></label>
         <h2>{profile.fullName || 'Student name'}</h2><p>Student · {profile.department}</p><span className="student-status"><Check aria-hidden="true" /> Active student</span>
         <div className="student-summary-detail"><GraduationCap /><span><strong>Student ID</strong><small>{profile.studentId || 'Not provided'}</small></span></div>
       </aside>

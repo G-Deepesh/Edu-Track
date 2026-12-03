@@ -47,6 +47,30 @@ CREATE TABLE IF NOT EXISTS verification (
   "updatedAt" timestamptz DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS erp_departments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  code text NOT NULL,
+  attendance_threshold integer NOT NULL DEFAULT 75,
+  academic_year text NOT NULL DEFAULT '2026-27',
+  semester text NOT NULL DEFAULT 'Semester 1',
+  semester_start date,
+  semester_end date,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_memberships (
+  user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'faculty', 'class_teacher', 'hod')),
+  department_id uuid REFERENCES erp_departments(id) ON DELETE SET NULL,
+  student_number text UNIQUE,
+  faculty_number text UNIQUE,
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS hospital_alert_preferences (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id text NOT NULL DEFAULT 'hospital-workspace',

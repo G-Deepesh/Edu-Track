@@ -2465,6 +2465,12 @@ body {
 .student-avatar-upload, .student-avatar-remove { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border: 1px solid rgba(36,59,74,.14); border-radius: 999px; background: rgba(255,255,255,.72); color: #597b65; font: inherit; font-size: 9px; font-weight: 700; cursor: pointer; }
 .student-avatar-upload svg, .student-avatar-remove svg { width: 12px; height: 12px; }
 .student-avatar-upload:focus-within, .student-avatar-remove:focus-visible { outline: 2px solid #73967c; outline-offset: 2px; }
+.student-avatar-upload:has(input:disabled), .student-avatar-remove:disabled { opacity: .55; cursor: not-allowed; }
+.student-photo-consent { display:flex; align-items:flex-start; gap:9px; margin-top:12px; padding:10px; border:1px solid rgba(96,76,43,.12); border-radius:10px; background:rgba(255,248,217,.5); color:#51452f; text-align:left; }
+.student-photo-consent input { width:16px; height:16px; flex:none; margin-top:2px; accent-color:#328c76; }
+.student-photo-consent span { display:flex; flex-direction:column; gap:4px; }
+.student-photo-consent strong { font-size:11px; }
+.student-photo-consent small { color:#766443; font-size:10px; line-height:1.5; }
 .student-profile-summary h2 { margin: 12px 0 4px; color: var(--student-ink); font-size: 16px; }
 .student-profile-summary > p { margin: 0; color: #7b8789; font-size: 10px; line-height: 1.5; }
 .student-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 13px; padding: 6px 9px; border-radius: 999px; background: rgba(115,150,124,.12); color: #597b65; font-size: 9px; font-weight: 750; }

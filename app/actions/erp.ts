@@ -2,7 +2,7 @@
 
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
-import { list, put } from '@vercel/blob'
+import { del, get, list, put } from '@vercel/blob'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
@@ -56,6 +56,138 @@ async function requireRole(...roles: ErpRole[]) {
   if (!roles.includes(context.role)) throw new Error('You do not have permission to perform this action.')
   if (!context.membership.departmentId) throw new Error('Your account has not been assigned a department.')
   return context
+}
+
+function studentPhotoPrefix(userId: string) {
+  return `student-profile/${encodeURIComponent(userId)}/`
+}
+
+async function deleteStudentPhotoFiles(userId: string) {
+  const { blobs } = await list({ prefix: studentPhotoPrefix(userId) })
+  if (blobs.length) await del(blobs.map((blob) => blob.url))
+}
+
+export async function saveStudentProfilePhoto(formData: FormData) {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only student accounts can add a student reference photo.')
+  if (formData.get('consent') !== 'true') throw new Error('Confirm the photo matching notice before uploading a reference photo.')
+
+  const file = formData.get('file')
+  if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 1_500_000) {
+    throw new Error('Choose a JPEG, PNG, or WebP photo smaller than 1.5 MB.')
+  }
+
+  const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const path = `${studentPhotoPrefix(user.id)}${randomUUID()}.${extension}`
+  const blob = await put(path, file, { access: 'private', addRandomSuffix: false, contentType: file.type })
+  await db.update(authUsers).set({ image: blob.pathname, updatedAt: new Date() }).where(eq(authUsers.id, user.id))
+  try {
+    const { blobs } = await list({ prefix: studentPhotoPrefix(user.id) })
+    const oldUrls = blobs.filter((item) => item.pathname !== blob.pathname).map((item) => item.url)
+    if (oldUrls.length) await del(oldUrls)
+  } catch {
+    // The profile now points to the new private photo; a cleanup failure must not invalidate the save.
+  }
+  return { imageUrl: '/api/erp/profile-photo' }
+}
+
+export async function removeStudentProfilePhoto() {
+  const { user, role } = await requireMembership()
+  if (role !== 'student') throw new Error('Only student accounts can remove a student reference photo.')
+  await db.update(authUsers).set({ image: null, updatedAt: new Date() }).where(eq(authUsers.id, user.id))
+  try {
+    await deleteStudentPhotoFiles(user.id)
+  } catch {
+    // Keep the database pointer cleared even if private-blob cleanup is temporarily unavailable.
+  }
+  return { removed: true }
+}
+
+export async function matchStudentFace(formData: FormData) {
+  const { membership } = await requireRole('faculty', 'class_teacher', 'hod')
+  const probe = formData.get('probe')
+  if (!(probe instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(probe.type) || probe.size < 1 || probe.size > 8 * 1024 * 1024) {
+    throw new Error('Choose a portrait under 8 MB in JPEG, PNG, or WebP format.')
+  }
+
+  const serviceBase = process.env.FACE_RECOGNITION_SERVICE_URL
+  const serviceToken = process.env.FACE_RECOGNITION_SERVICE_TOKEN
+  if (!serviceBase || !serviceToken) throw new Error('Face matching is not configured. Add the service URL and bearer token to the project environment.')
+
+  let matchUrl: URL
+  try {
+    const base = new URL(serviceBase)
+    const isLocalDevelopment = process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(base.hostname)
+    if (base.protocol !== 'https:' && !isLocalDevelopment) throw new Error('Use an HTTPS face service URL.')
+    matchUrl = new URL(`${base.toString().replace(/\/+$/, '')}/match`)
+  } catch {
+    throw new Error('The configured face service URL is invalid; use an HTTPS base URL.')
+  }
+
+  const roster = await db.select({ studentId: authUsers.id, name: authUsers.name, studentNumber: erpMemberships.studentNumber, image: authUsers.image })
+    .from(erpMemberships)
+    .innerJoin(authUsers, eq(erpMemberships.userId, authUsers.id))
+    .where(and(eq(erpMemberships.departmentId, membership.departmentId!), eq(erpMemberships.role, 'student'), eq(erpMemberships.status, 'active')))
+    .orderBy(authUsers.name)
+    .limit(101)
+  if (roster.length > 100) throw new Error('This department has more than 100 active students. Narrow the roster before matching.')
+
+  const payload = new FormData()
+  payload.append('probe', probe, 'probe')
+  const references: Array<{ studentId: string; field: string }> = []
+  const allowedStudents = new Map(roster.map((student) => [student.studentId, student]))
+  let totalReferenceBytes = 0
+
+  for (const student of roster) {
+    const expectedPrefix = studentPhotoPrefix(student.studentId)
+    if (!student.image?.startsWith(expectedPrefix)) continue
+    const reference = await get(student.image, { access: 'private' })
+    if (!reference || reference.statusCode === 304 || !['image/jpeg', 'image/png', 'image/webp'].includes(reference.blob.contentType)) continue
+    const bytes = await new Response(reference.stream).arrayBuffer()
+    totalReferenceBytes += bytes.byteLength
+    if (bytes.byteLength > 1_500_000 || totalReferenceBytes > 16 * 1024 * 1024) {
+      throw new Error('Reference photos exceed the 16 MB comparison limit. Ask students to upload smaller photos or narrow the roster.')
+    }
+    const field = `reference_${references.length}`
+    references.push({ studentId: student.studentId, field })
+    payload.append(field, new Blob([bytes], { type: reference.blob.contentType }), `${field}.${reference.blob.contentType.split('/')[1]}`)
+  }
+
+  if (!references.length) throw new Error('No active students in your department have uploaded a consented reference photo yet.')
+  payload.append('references', JSON.stringify(references))
+
+  let response: Response
+  try {
+    response = await fetch(matchUrl, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${serviceToken}` },
+      body: payload,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch {
+    throw new Error('The face service could not be reached. Check its URL and availability, then retry.')
+  }
+  if (!response.ok) throw new Error(`The face service returned an error (${response.status}). Try again later.`)
+
+  let serviceResult: { matches?: unknown }
+  try {
+    serviceResult = await response.json() as { matches?: unknown }
+  } catch {
+    throw new Error('The face service returned an unreadable response.')
+  }
+  if (!Array.isArray(serviceResult.matches)) throw new Error('The face service response must include a matches array.')
+
+  const matches = serviceResult.matches.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const candidate = item as { studentId?: unknown; confidence?: unknown }
+    if (typeof candidate.studentId !== 'string' || typeof candidate.confidence !== 'number' || !Number.isFinite(candidate.confidence) || candidate.confidence < 0 || candidate.confidence > 1) return []
+    const student = allowedStudents.get(candidate.studentId)
+    if (!student || !references.some((reference) => reference.studentId === student.studentId)) return []
+    return [{ studentId: student.studentId, name: student.name, studentNumber: student.studentNumber, confidence: candidate.confidence }]
+  }).sort((a, b) => b.confidence - a.confidence).slice(0, 5)
+
+  return { matches }
 }
 
 export async function getAcademicWorkspace() {

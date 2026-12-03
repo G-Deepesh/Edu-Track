@@ -78,3 +78,28 @@
 @media (max-width: 480px) { .qrResult { grid-template-columns: 1fr; max-width: 260px; } }
 @media (max-width: 760px) { .clockCard, .rosterHeading { align-items: stretch; flex-direction: column; } .clockActions { justify-content: flex-start; } .controls { width: 100%; } .controls label { flex: 1; min-width: 0; } }
 @media (max-width: 450px) { .clockCard, .rosterCard { padding: 15px; } .controls { flex-direction: column; } .clockActions { display: grid; grid-template-columns: 1fr 1fr; } }
+.faceMatchCard { display:flex; flex-direction:column; gap:13px; padding:18px; border:1px solid rgba(50,140,118,.18); border-radius:15px; background:rgba(242,249,245,.78); }
+.faceMatchHeading { display:flex; align-items:flex-start; gap:11px; }
+.faceMatchIcon { display:grid; width:38px; height:38px; flex:none; place-items:center; border-radius:11px; background:rgba(50,140,118,.12); color:#267a66; }
+.faceMatchIcon svg { width:19px; height:19px; }
+.faceMatchHeading h2 { margin:0; color:#403722; font-size:15px; letter-spacing:-.02em; }
+.faceMatchHeading p:last-child { margin:5px 0 0; color:#887653; font-size:11px; line-height:1.5; }
+.faceMatchForm { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.faceMatchUpload { display:flex; min-height:38px; align-items:center; gap:8px; padding:8px 11px; border:1px solid rgba(50,140,118,.2); border-radius:9px; background:#fffdf5; color:#51452f; font-size:11px; font-weight:700; cursor:pointer; }
+.faceMatchUpload svg { width:15px; height:15px; color:#267a66; }
+.faceMatchUpload input { max-width:min(100%,250px); color:#766443; font:inherit; font-size:10px; }
+.faceMatchUpload:focus-within { outline:2px solid #247562; outline-offset:2px; }
+.faceMatchNotice { display:flex; align-items:flex-start; gap:7px; margin:0; color:#766443; font-size:10px; line-height:1.5; }
+.faceMatchNotice svg { width:15px; height:15px; flex:none; color:#267a66; }
+.faceMatchResults { display:flex; flex-direction:column; gap:9px; padding-top:12px; border-top:1px solid rgba(96,76,43,.12); }
+.faceMatchSummary { margin:0; color:#403722; font-size:12px; font-weight:750; }
+.faceMatchResults ol { display:flex; flex-direction:column; gap:7px; margin:0; padding:0; list-style:none; }
+.faceMatchResults li { display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid rgba(96,76,43,.1); border-radius:10px; background:rgba(255,255,255,.7); }
+.faceMatchAvatar { display:grid; width:32px; height:32px; flex:none; place-items:center; border-radius:50%; background:#e7f4ef; color:#267a66; }
+.faceMatchAvatar svg { width:16px; height:16px; }
+.faceMatchIdentity { display:flex; min-width:0; flex:1; flex-direction:column; gap:3px; }
+.faceMatchIdentity strong { overflow:hidden; color:#403722; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.faceMatchIdentity small,.faceMatchConfidence small { color:#887653; font-size:9px; }
+.faceMatchConfidence { display:flex; flex:none; flex-direction:column; align-items:flex-end; gap:2px; color:#247562; font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; }
+.faceMatchCaveat { margin:0; color:#766443; font-size:10px; line-height:1.5; }
+@media (max-width:520px) { .faceMatchCard { padding:14px; } .faceMatchForm { align-items:stretch; flex-direction:column; } .faceMatchForm > * { width:100%; } .faceMatchUpload { align-items:flex-start; flex-direction:column; } }

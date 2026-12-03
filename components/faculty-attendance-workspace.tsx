@@ -175,7 +175,7 @@ export default function FacultyAttendanceWorkspace({
 
       <div className={styles.prototypeNotice} role="note">
         <TriangleAlert aria-hidden="true" />
-        <p><strong>Prototype only.</strong> Attendance and image previews stay in this page&apos;s memory and are cleared when you leave or reload. No face model is connected, so no recognition results are generated.</p>
+        <p><strong>Demo data only.</strong> This preview does not access student records or send photos for matching. The consent-based face matcher is available in the live Attendance workspace after signing in with an active faculty, class-teacher, or HOD account. Treat matches as suggestions and verify every identity manually. <a href="/sign-in">Sign in to continue</a></p>
       </div>
 
       <nav className={styles.sectionTabs} aria-label="Faculty attendance sections">

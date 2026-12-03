@@ -6,6 +6,7 @@ import QRCode from 'qrcode'
 import { CalendarDays, Check, Clock3, QrCode, Users } from 'lucide-react'
 import { clockStaff, createAttendanceCheckinQr, getAttendanceConsoleData, markAttendance } from '@/app/actions/erp'
 import FacultyAttendanceCamera from './faculty-attendance-camera'
+import FacultyFaceMatch from './faculty-face-match'
 import styles from './faculty-manual-attendance.module.css'
 
 type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused'
@@ -110,6 +111,8 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
     <section className={styles.clockCard} aria-labelledby="staff-clock-title"><div className={styles.clockHeading}><span className={styles.clockIcon}><Clock3 aria-hidden="true" /></span><div><p className={styles.kicker}>STAFF TIME</p><h2 id="staff-clock-title">Today&apos;s check-in</h2><p>{checkedIn ? `Checked in ${new Date(data!.clock!.checkInAt!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'No check-in recorded for today.'}{checkedOut ? ` · Checked out ${new Date(data!.clock!.checkOutAt!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}</p></div></div><div className={styles.clockActions}><button type="button" onClick={() => void changeClock('in')} disabled={busyId === 'clock' || checkedIn}><Check aria-hidden="true" />Check in</button><button type="button" className={styles.secondary} onClick={() => void changeClock('out')} disabled={busyId === 'clock' || !checkedIn || checkedOut}><Clock3 aria-hidden="true" />Check out</button></div></section>
 
     {showTabs && <nav className={styles.tabs} aria-label="Attendance workspace views">{['Attendance', 'Attendance Records', 'Reports'].map((section) => <button key={section} type="button" className={activeSection === section ? styles.activeTab : ''} aria-current={activeSection === section ? 'page' : undefined} onClick={() => onNavigate(section)}>{section}</button>)}</nav>}
+
+    {activeSection === 'Attendance' && <FacultyFaceMatch />}
 
     <section className={styles.rosterCard} aria-labelledby="attendance-roster-title"><div className={styles.rosterHeading}><div><p className={styles.kicker}>MANUAL ENTRY</p><h2 id="attendance-roster-title">Class roster</h2><p>Choose a class subject and date, then save each student&apos;s status.</p></div><div className={styles.controls}><label>Class subject<select aria-label="Class subject" value={assignment?.id ?? ''} onChange={(event) => setSelectedAssignmentId(event.target.value)} disabled={!data?.assignments.length}><option value="">Choose a class</option>{data?.assignments.map((item) => <option key={item.id} value={item.id}>{item.className} · {item.subjectName}</option>)}</select></label><label>Session date<input aria-label="Session date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} /></label></div></div>
       {assignment && <FacultyAttendanceCamera classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
