@@ -1,6 +1,127 @@
 -- Pulse Share PostgreSQL Schema
 -- Run with: psql "$DATABASE_URL" -f db/schema.sql
 
+CREATE TABLE IF NOT EXISTS "user" (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  "emailVerified" boolean NOT NULL DEFAULT false,
+  image text,
+  "createdAt" timestamptz NOT NULL DEFAULT now(),
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS "session" (
+  id text PRIMARY KEY,
+  "expiresAt" timestamptz NOT NULL,
+  token text NOT NULL UNIQUE,
+  "createdAt" timestamptz NOT NULL DEFAULT now(),
+  "updatedAt" timestamptz NOT NULL DEFAULT now(),
+  "ipAddress" text,
+  "userAgent" text,
+  "userId" text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS account (
+  id text PRIMARY KEY,
+  "accountId" text NOT NULL,
+  "providerId" text NOT NULL,
+  "userId" text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  "accessToken" text,
+  "refreshToken" text,
+  "idToken" text,
+  "accessTokenExpiresAt" timestamptz,
+  "refreshTokenExpiresAt" timestamptz,
+  scope text,
+  password text,
+  "createdAt" timestamptz NOT NULL DEFAULT now(),
+  "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS verification (
+  id text PRIMARY KEY,
+  identifier text NOT NULL,
+  value text NOT NULL,
+  "expiresAt" timestamptz NOT NULL,
+  "createdAt" timestamptz DEFAULT now(),
+  "updatedAt" timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_departments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  code text NOT NULL,
+  attendance_threshold integer NOT NULL DEFAULT 75,
+  academic_year text NOT NULL DEFAULT '2026-27',
+  semester text NOT NULL DEFAULT 'Semester 1',
+  semester_start date,
+  semester_end date,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_memberships (
+  user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'faculty', 'class_teacher', 'hod')),
+  department_id uuid REFERENCES erp_departments(id) ON DELETE SET NULL,
+  student_number text UNIQUE,
+  faculty_number text UNIQUE,
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_classes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  code text NOT NULL,
+  academic_year text NOT NULL DEFAULT '2026-27',
+  semester text NOT NULL DEFAULT 'Semester 1',
+  class_teacher_id text REFERENCES "user"(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_subjects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  code text NOT NULL,
+  name text NOT NULL,
+  credits integer NOT NULL DEFAULT 3,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_class_subjects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  class_id uuid NOT NULL REFERENCES erp_classes(id) ON DELETE CASCADE,
+  subject_id uuid NOT NULL REFERENCES erp_subjects(id) ON DELETE CASCADE,
+  faculty_id text REFERENCES "user"(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT erp_class_subjects_class_subject_unique UNIQUE (class_id, subject_id)
+);
+
+CREATE TABLE IF NOT EXISTS erp_timetable_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  class_subject_id uuid NOT NULL REFERENCES erp_class_subjects(id) ON DELETE CASCADE,
+  day_of_week smallint NOT NULL,
+  starts_at time NOT NULL,
+  ends_at time NOT NULL,
+  room text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_announcements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  author_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  title text NOT NULL,
+  body text NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS hospital_alert_preferences (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id text NOT NULL DEFAULT 'hospital-workspace',
@@ -208,4 +329,16 @@ CREATE TABLE IF NOT EXISTS erp_faculty_time_entries (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT erp_faculty_time_entries_user_date_unique UNIQUE (user_id, work_date),
   CONSTRAINT erp_faculty_time_entries_checkout_after_checkin CHECK (check_out_at IS NULL OR (check_in_at IS NOT NULL AND check_out_at >= check_in_at))
+);
+
+CREATE TABLE IF NOT EXISTS erp_academic_notes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  class_subject_id uuid REFERENCES erp_class_subjects(id) ON DELETE SET NULL,
+  author_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  title text NOT NULL,
+  body text NOT NULL,
+  visibility text NOT NULL DEFAULT 'class',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );

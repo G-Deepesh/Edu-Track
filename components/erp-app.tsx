@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
+import { createAcademicNote, createFacultyTimetableEntry } from '@/app/actions/erp'
 import ERPLiveSummary from '@/components/erp-live-summary'
 import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
@@ -197,16 +199,18 @@ type ERPWorkspaceData = {
   role: string
   classes: Array<{ id: string; name: string; code: string; academicYear: string; semester: string }>
   timetable: Array<{ id: string; dayOfWeek: number; startsAt: string; endsAt: string; room: string; className: string; subjectName: string }>
+  teachingAssignments: Array<{ id: string; className: string; subjectName: string }>
   announcements: Array<{ id: string; title: string; body: string; publishedAt: Date }>
-  notes: Array<{ id: string; title: string; body: string; visibility: string; createdAt: Date }>
+  notes: Array<{ id: string; title: string; body: string; visibility: string; classSubjectId: string | null; createdAt: Date }>
 }
 
-export default function ERPApp({ initialRole, userName, workspace, previewMode }: { initialRole: string; userName: string; workspace: ERPWorkspaceData; previewMode: boolean }) {
+export default function ERPApp({ initialRole, userName, workspace, previewMode, authenticated, initialSection = 'Overview', initialProfile }: { initialRole: string; userName: string; workspace: ERPWorkspaceData; previewMode: boolean; authenticated: boolean; initialSection?: string; initialProfile?: DashboardProfileId }) {
   const roleProfile = roleToDashboard[initialRole] ?? 'donor'
-  const [active, setActive] = useState('Overview')
+  const requestedProfile = initialProfile ?? roleProfile
+  const [active, setActive] = useState(initialSection === 'Attendance' && requestedProfile === 'hospital' ? 'Attendance' : 'Overview')
   const [activeSubfeatureLabel, setActiveSubfeatureLabel] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(roleProfile)
+  const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(requestedProfile)
   const [profileNameOverrides, setProfileNameOverrides] = useState<Partial<Record<DashboardProfileId, string>>>({})
   const [profileOccupationOverrides, setProfileOccupationOverrides] = useState<Partial<Record<DashboardProfileId, string>>>({})
   const [copyTone, setCopyTone] = useState<'friendly' | 'modern' | 'professional'>('friendly')
@@ -350,7 +354,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
             <div className="dashboard-profile-list" role="group" aria-label="Choose a dashboard profile">
               {dashboardProfileOptions.map((profile) => {
                 const ProfileIcon = profile.icon
-                return <button type="button" key={profile.id} aria-pressed={selectedProfile === profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} onClick={() => { setSelectedProfile(profile.id); setActive('Overview'); setActiveSubfeatureLabel(null) }}>
+                return <button type="button" key={profile.id} aria-pressed={selectedProfile === profile.id} className={`dashboard-profile-option ${selectedProfile === profile.id ? 'selected' : ''}`} onClick={() => { setSelectedProfile(profile.id); setActive(profile.id === 'hospital' ? 'Attendance' : 'Overview'); setActiveSubfeatureLabel(null) }}>
                   <span className="dashboard-profile-avatar"><ProfileIcon aria-hidden="true" /></span>
                   <span><strong>{profile.label}</strong><small>{profile.description}</small></span>
                   {selectedProfile === profile.id && <Check aria-hidden="true" />}
@@ -393,7 +397,7 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
         </div>
         <div className="dashboard-content">
           {liveDataEnabled && <ERPLiveSummary workspace={workspace} />}
-          {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} copyTone={copyTone} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : liveDataEnabled && selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyManualAttendance activeSection={active} onNavigate={selectItem} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onSelectSubfeature={setActiveSubfeatureLabel} onDonorNameChange={() => undefined} useLiveData={liveDataEnabled} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
+          {active === 'Overview' ? <DashboardOverview profile={selectedProfile} name={activeProfile.name} onNavigate={selectItem} copyTone={copyTone} /> : pulseDashboardPages.includes(active) ? <PulseOverview activeSection={active} /> : liveDataEnabled && selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyManualAttendance activeSection={active} onNavigate={selectItem} /> : selectedProfile === 'hospital' && ['Attendance', 'Attendance Records', 'Reports'].includes(active) ? <FacultyAttendanceWorkspace activeSection={active} onNavigate={selectItem} /> : selectedProfile === 'hospital' && active === 'My Classes' ? <FacultyMyClasses profileName={activeProfile.name} /> : activeFeature ? <DashboardFeatureView profileId={selectedProfile} profileTitle={selectedDashboardSection.title} profileName={activeProfile.name} feature={activeFeature} subfeature={activeSubfeature} onSelectSubfeature={setActiveSubfeatureLabel} onDonorNameChange={() => undefined} useLiveData={liveDataEnabled} timetable={workspace.timetable} teachingAssignments={workspace.teachingAssignments} notes={workspace.notes} /> : active === 'Knowledge base' ? <KnowledgeBaseView /> : active === 'WhatsApp' ? <WhatsAppView /> : active === 'E-mail' ? <EmailView /> : active === 'Website chats' ? <WebsiteChatsView /> : active === 'AI Workflow' ? <AIWorkflowView tickets={analyticsTickets} /> : active === 'Customers' ? <CustomersView /> : active === 'Inbox' ? <><InboxView tickets={analyticsTickets.filter((ticket) => Number.parseInt(ticket.confidence, 10) < 90)} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been removed from the inbox.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <ActionDialog ticket={actionTicket} onClose={() => setActionTicket(null)} onConfirm={confirmHumanOverride} />}</> : active === 'Analytics' ? <><AnalyticsView title="Ticket analytics" tickets={analyticsTickets} onActionClick={setActionTicket} />{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="action-dialog-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="action-dialog-title">{Number.parseInt(actionTicket.confidence, 10) < 90 ? 'Action required' : 'Action not required'}</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Reasoning</dt><dd>{actionTicket.reasoning}</dd></div><div><dt>Human override</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>No, keep automated</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : active === 'All Tickets' ? <>{humanOverrideNotice && <div className="override-notice" role="status"><span className="override-notice-icon"><Check /></span><span><strong>Issue has been resolved with human override</strong><small>The ticket has been updated and routed for human review.</small></span><button type="button" aria-label="Dismiss notification" onClick={() => setHumanOverrideNotice(false)}><X /></button></div>}<TicketTable tickets={analyticsTickets} onActionClick={setActionTicket} />{actionTicket && <div className="action-dialog-backdrop" role="presentation" onMouseDown={() => setActionTicket(null)}><div className="action-dialog" role="dialog" aria-modal="true" aria-labelledby="all-tickets-action-title" onMouseDown={(event) => event.stopPropagation()}><button className="demo-dialog-close" type="button" aria-label="Close action details" onClick={() => setActionTicket(null)}><X /></button><p className="eyebrow">Human action</p><h3 id="all-tickets-action-title">Action required</h3><p className="action-dialog-message">{actionTicket.message}</p><dl className="action-dialog-details"><div><dt>Ticket</dt><dd>{actionTicket.id}</dd></div><div><dt>AI confidence</dt><dd>{actionTicket.confidence}</dd></div><div><dt>Fix</dt><dd>Fix with human override</dd></div></dl><div className="action-dialog-actions"><button className="text-button" type="button" onClick={() => setActionTicket(null)}>Cancel</button><button className="demo-submit override-confirm" type="button" onClick={confirmHumanOverride}>Yes, fix it</button></div></div></div>}</> : <>
           <section className="hero-card glass-panel">
             <div className="hero-copy">
               <h2>Every conversation,<br /><em>understood.</em></h2>
@@ -722,7 +726,206 @@ function ClassTeacherShortage({ feature, profileTitle, profileName, subfeature }
   </section>
 }
 
-function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange, useLiveData }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void; useLiveData: boolean }) {
+const facultyClasses = [
+  { code: '10-B', name: 'Mathematics', grade: 'Grade 10', students: 32, room: 'Room 204', schedule: 'Tue, Thu · 10:30 AM' },
+  { code: '11-A', name: 'Physics', grade: 'Grade 11', students: 30, room: 'Science Lab 2', schedule: 'Mon, Wed · 1:00 PM' },
+  { code: '12-C', name: 'Chemistry', grade: 'Grade 12', students: 34, room: 'Science Lab 1', schedule: 'Tue, Fri · 9:00 AM' },
+  { code: '10-A', name: 'English', grade: 'Grade 10', students: 32, room: 'Room 108', schedule: 'Mon, Fri · 11:15 AM' },
+]
+
+const facultyStudents = [
+  { name: 'Maya Chen', id: 'STU-1042', email: 'maya.chen@student.edu', classCode: '10-B', attendance: '96%', status: 'On track' },
+  { name: 'Noah Williams', id: 'STU-1087', email: 'noah.williams@student.edu', classCode: '10-B', attendance: '88%', status: 'On track' },
+  { name: 'Aisha Patel', id: 'STU-1103', email: 'aisha.patel@student.edu', classCode: '10-A', attendance: '72%', status: 'Follow up' },
+  { name: 'Ethan Brooks', id: 'STU-1128', email: 'ethan.brooks@student.edu', classCode: '11-A', attendance: '94%', status: 'On track' },
+  { name: 'Sofia Martinez', id: 'STU-1151', email: 'sofia.martinez@student.edu', classCode: '12-C', attendance: '81%', status: 'On track' },
+  { name: 'Liam Johnson', id: 'STU-1194', email: 'liam.johnson@student.edu', classCode: '10-B', attendance: '90%', status: 'On track' },
+  { name: 'Olivia Davis', id: 'STU-1208', email: 'olivia.davis@student.edu', classCode: '10-A', attendance: '93%', status: 'On track' },
+  { name: 'Marcus Reed', id: 'STU-1216', email: 'marcus.reed@student.edu', classCode: '11-A', attendance: '86%', status: 'On track' },
+  { name: 'Ella Thompson', id: 'STU-1231', email: 'ella.thompson@student.edu', classCode: '12-C', attendance: '91%', status: 'On track' },
+]
+
+function FacultyMyClasses({ profileName }: { profileName: string }) {
+  const [activeView, setActiveView] = useState<'Class list' | 'Subject allocation' | 'Student list'>('Class list')
+  const [selectedClass, setSelectedClass] = useState(facultyClasses[0].code)
+  const [search, setSearch] = useState('')
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
+  const selectedClassData = facultyClasses.find((classItem) => classItem.code === selectedClass) ?? facultyClasses[0]
+  const visibleStudents = facultyStudents.filter((student) => student.classCode === selectedClass && `${student.name} ${student.id} ${student.email}`.toLowerCase().includes(search.toLowerCase()))
+  const selectedStudent = visibleStudents.find((student) => student.id === selectedStudentId)
+  const views = ['Class list', 'Subject allocation', 'Student list'] as const
+
+  return <section className="pulse-overview dashboard-feature-view faculty-my-classes" aria-labelledby="faculty-my-classes-title">
+    <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />FACULTY WORKSPACE</p><h1 id="faculty-my-classes-title">My Classes</h1><p className="pulse-intro">Review assigned classes, subject allocations, and student rosters.</p></div><span className="pulse-ai-chip"><BookOpen aria-hidden="true" />{profileName}</span></header>
+    <div className="pulse-demo-note" role="note"><span className="pulse-demo-badge">Sample data</span> Illustrative assignments and student records. Confirm official details with your institution.</div>
+    <div className="faculty-class-tabs" role="tablist" aria-label="My Classes views">{views.map((view) => <button key={view} id={`faculty-view-${view.toLowerCase().replaceAll(' ', '-')}`} type="button" role="tab" aria-selected={activeView === view} aria-controls="faculty-my-classes-panel" className={activeView === view ? 'active' : ''} onClick={() => setActiveView(view)}>{view}</button>)}</div>
+    <section className="pulse-panel faculty-classes-panel" id="faculty-my-classes-panel" role="tabpanel" aria-labelledby={`faculty-view-${activeView.toLowerCase().replaceAll(' ', '-')}`}>
+      <div className="pulse-section-heading"><div><p className="pulse-kicker">CURRENT TERM · 2026–27</p><h2>{activeView}</h2><p>{activeView === 'Class list' ? 'Your teaching assignments and upcoming sessions.' : activeView === 'Subject allocation' ? 'Subjects assigned to you and their linked sections.' : 'Search the student roster for a selected class.'}</p></div>{activeView !== 'Class list' && <label className="faculty-class-filter">Class<select aria-label="Choose class" value={selectedClass} onChange={(event) => { setSelectedClass(event.target.value); setSelectedStudentId(null); setSearch('') }}>{facultyClasses.map((classItem) => <option key={classItem.code} value={classItem.code}>{classItem.code} · {classItem.name}</option>)}</select></label>}</div>
+      {activeView === 'Class list' && <div className="faculty-my-class-list">{facultyClasses.map((classItem) => <button className={`faculty-my-class-row ${selectedClass === classItem.code ? 'selected' : ''}`} key={classItem.code} type="button" aria-pressed={selectedClass === classItem.code} onClick={() => { setSelectedClass(classItem.code); setActiveView('Student list'); setSelectedStudentId(null); setSearch('') }}><span className="faculty-my-class-icon"><BookOpen aria-hidden="true" /></span><span className="faculty-my-class-copy"><strong>{classItem.name} <span>{classItem.code}</span></strong><small>{classItem.grade} · {classItem.students} students · {classItem.schedule}</small></span><span className="faculty-my-class-room">{classItem.room}<small>View roster</small></span><ChevronRight aria-hidden="true" /></button>)}</div>}
+      {activeView === 'Subject allocation' && <div className="class-roster-table-wrap"><table className="class-roster-table faculty-allocation-table"><thead><tr><th scope="col">Subject</th><th scope="col">Class / section</th><th scope="col">Students</th><th scope="col">Schedule</th><th scope="col">Room</th></tr></thead><tbody>{facultyClasses.map((classItem) => <tr key={classItem.code}><td><strong>{classItem.name}</strong></td><td>{classItem.code} · {classItem.grade}</td><td>{classItem.students}</td><td>{classItem.schedule}</td><td>{classItem.room}</td></tr>)}</tbody></table></div>}
+      {activeView === 'Student list' && <><div className="pulse-section-heading faculty-roster-heading"><div><p className="pulse-kicker">{selectedClassData.grade.toUpperCase()} · SECTION {selectedClassData.code.split('-')[1]}</p><h3>{selectedClassData.name} · {selectedClassData.code}</h3></div><label className="class-roster-search"><Search aria-hidden="true" /><span className="sr-only">Search students</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or student ID" /></label></div><div className="class-roster-table-wrap"><table className="class-roster-table"><thead><tr><th scope="col">Student</th><th scope="col">Student ID</th><th scope="col">Attendance</th><th scope="col">Status</th></tr></thead><tbody>{visibleStudents.map((student) => <tr key={student.id} tabIndex={0} aria-selected={selectedStudentId === student.id} onClick={() => setSelectedStudentId(student.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedStudentId(student.id) } }}><td><strong>{student.name}</strong><small>{student.email}</small></td><td>{student.id}</td><td>{student.attendance}</td><td><span className={`class-roster-status ${student.status === 'Follow up' ? 'needs-follow-up' : ''}`}>{student.status}</span></td></tr>)}{visibleStudents.length === 0 && <tr><td colSpan={4}>No students match this class and search.</td></tr>}</tbody></table></div>{selectedStudent && <div className="faculty-student-selection" role="status"><UserRound aria-hidden="true" /><span><strong>{selectedStudent.name}</strong><small>{selectedStudent.id} · {selectedStudent.email} · {selectedStudent.status}</small></span></div>}</>}
+    </section>
+  </section>
+}
+
+function FacultyAcademicNotes({ profileTitle, profileName, assignments, notes, useLiveData }: { profileTitle: string; profileName: string; assignments: ERPWorkspaceData['teachingAssignments']; notes: ERPWorkspaceData['notes']; useLiveData: boolean }) {
+  const router = useRouter()
+  const [kind, setKind] = useState<'note' | 'remark'>('note')
+  const [visibility, setVisibility] = useState<'private' | 'class'>('class')
+  const [notice, setNotice] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+
+  async function saveNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
+    const selectedVisibility = kind === 'remark' ? 'class' : visibility
+    const classSubjectId = String(form.get('classSubjectId') ?? '')
+    if (selectedVisibility === 'class' && !classSubjectId) {
+      setNotice('Choose an assigned class and subject before sharing this item.')
+      return
+    }
+
+    setIsSaving(true)
+    setNotice('')
+    try {
+      const title = String(form.get('title') ?? '').trim()
+      await createAcademicNote({
+        title: kind === 'remark' ? `Class remark: ${title}` : title,
+        body: String(form.get('body') ?? ''),
+        visibility: selectedVisibility,
+        classSubjectId: classSubjectId || undefined,
+      })
+      formElement.reset()
+      setNotice(kind === 'remark' ? 'Class remark saved and shared with the selected class.' : selectedVisibility === 'class' ? 'Note saved and shared with the selected class.' : 'Private note saved.')
+      router.refresh()
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'The note could not be saved. Please try again.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const assignmentNames = new Map(assignments.map((assignment) => [assignment.id, `${assignment.className} · ${assignment.subjectName}`]))
+
+  return <section className="pulse-overview dashboard-feature-view attendance-dashboard-view" aria-labelledby="faculty-academic-notes-title">
+    <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />{profileTitle.toUpperCase()}</p><h1 id="faculty-academic-notes-title">Academic Notes</h1><p className="pulse-intro">Create teaching notes, share updates with a class, and record class remarks.</p></div><span className="pulse-ai-chip"><BookOpen aria-hidden="true" />{profileName}</span></header>
+    {!useLiveData ? <div className="pulse-demo-note" role="note"><span className="pulse-demo-badge">Sign-in required</span> Sign in with an active faculty account to add notes, share class updates, and save remarks.</div> : <>
+      <section className="pulse-panel" aria-labelledby="faculty-note-compose-title">
+        <div className="pulse-section-heading"><div><p className="pulse-kicker">ADD NOTES</p><h2 id="faculty-note-compose-title">New academic note</h2><p>Private notes stay in your workspace; shared notes are visible to students in the selected class.</p></div></div>
+        <form className="faculty-academic-note-form" onSubmit={saveNote}>
+          <div className="faculty-manual-schedule-fields">
+            <label>Entry type<select value={kind} onChange={(event) => { const nextKind = event.target.value as 'note' | 'remark'; setKind(nextKind); if (nextKind === 'remark') setVisibility('class'); setNotice('') }}><option value="note">Academic note</option><option value="remark">Class remark</option></select></label>
+            <label>Sharing<select value={kind === 'remark' ? 'class' : visibility} disabled={kind === 'remark'} onChange={(event) => setVisibility(event.target.value as 'private' | 'class')}><option value="private">Keep private</option><option value="class">Share with class</option></select></label>
+            <label>Class and subject<select name="classSubjectId" required={kind === 'remark' || visibility === 'class'} defaultValue=""><option value="" disabled>Select an assigned class</option>{assignments.map((assignment) => <option value={assignment.id} key={assignment.id}>{assignment.className} · {assignment.subjectName}</option>)}</select></label>
+            <label>Title<input name="title" required minLength={2} maxLength={kind === 'remark' ? 165 : 180} placeholder={kind === 'remark' ? 'e.g. Participation follow-up' : 'e.g. Lesson summary'} /></label>
+          </div>
+          <label className="faculty-academic-note-body">Note details<textarea name="body" required maxLength={12000} rows={4} placeholder="Write the lesson summary, reminder, or class remark…" /></label>
+          <div className="student-save-row"><p role="status" aria-live="polite">{notice}</p><button className="pulse-primary-link" type="submit" disabled={isSaving}>{isSaving ? 'Saving…' : kind === 'remark' ? 'Save class remark' : visibility === 'class' ? 'Share note' : 'Add private note'}</button></div>
+          {assignments.length === 0 && <p role="note">No teaching assignments are connected to this faculty account yet.</p>}
+        </form>
+      </section>
+      <section className="pulse-panel" aria-labelledby="faculty-saved-notes-title"><div className="pulse-section-heading"><div><p className="pulse-kicker">SAVED RECORDS</p><h2 id="faculty-saved-notes-title">Your academic notes</h2><p>Notes and remarks you created, plus class notes shared with your assignments.</p></div><span className="pulse-ai-chip">{notes.length} saved</span></div>
+        {notes.length ? <div className="academic-note-list">{notes.map((note) => <article className="academic-note-card" key={note.id}><div className="academic-note-top"><span className="class-roster-status attendance-status-present">{note.title.startsWith('Class remark:') ? 'Class remark' : note.visibility === 'private' ? 'Private note' : 'Shared with class'}</span><time dateTime={new Date(note.createdAt).toISOString()}>{new Date(note.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</time></div><h3>{note.title.replace(/^Class remark: /, '')}</h3><p>{note.body}</p><small>{note.classSubjectId ? assignmentNames.get(note.classSubjectId) ?? 'Assigned class subject' : 'Personal workspace'}</small></article>)}</div> : <p role="status">No academic notes yet. Add one above to get started.</p>}
+      </section>
+    </>}
+  </section>
+}
+
+function FacultyTimetable({ profileTitle, profileName, entries, teachingAssignments, useLiveData }: { profileTitle: string; profileName: string; entries: ERPWorkspaceData['timetable']; teachingAssignments: ERPWorkspaceData['teachingAssignments']; useLiveData: boolean }) {
+  const [view, setView] = useState<'daily' | 'weekly'>('daily')
+  const [saving, setSaving] = useState(false)
+  const [formMessage, setFormMessage] = useState('')
+  const router = useRouter()
+  const sampleEntries: ERPWorkspaceData['timetable'] = [
+    { id: 'sample-mon-1', dayOfWeek: 1, startsAt: '08:30', endsAt: '09:20', room: 'Room 204', className: 'Grade 10 · Section A', subjectName: 'Mathematics' },
+    { id: 'sample-mon-2', dayOfWeek: 1, startsAt: '13:00', endsAt: '13:50', room: 'Science Lab 2', className: 'Grade 11 · Section B', subjectName: 'Physics' },
+    { id: 'sample-tue-1', dayOfWeek: 2, startsAt: '09:30', endsAt: '10:20', room: 'Room 118', className: 'Grade 9 · Section C', subjectName: 'Biology' },
+    { id: 'sample-tue-2', dayOfWeek: 2, startsAt: '11:15', endsAt: '12:05', room: 'Room 102', className: 'Grade 8 · Section A', subjectName: 'English' },
+    { id: 'sample-wed-1', dayOfWeek: 3, startsAt: '10:30', endsAt: '11:20', room: 'Room 204', className: 'Grade 10 · Section A', subjectName: 'Mathematics' },
+    { id: 'sample-thu-1', dayOfWeek: 4, startsAt: '13:00', endsAt: '13:50', room: 'Science Lab 2', className: 'Grade 11 · Section B', subjectName: 'Physics' },
+    { id: 'sample-fri-1', dayOfWeek: 5, startsAt: '09:30', endsAt: '10:20', room: 'Room 118', className: 'Grade 9 · Section C', subjectName: 'Biology' },
+    { id: 'sample-sat-1', dayOfWeek: 6, startsAt: '10:30', endsAt: '11:20', room: 'Room 102', className: 'Grade 8 · Section A', subjectName: 'English' },
+  ]
+  const scheduleEntries = entries.length || useLiveData ? entries : sampleEntries
+  const weekdays = [
+    { number: 1, name: 'Monday' },
+    { number: 2, name: 'Tuesday' },
+    { number: 3, name: 'Wednesday' },
+    { number: 4, name: 'Thursday' },
+    { number: 5, name: 'Friday' },
+    { number: 6, name: 'Saturday' },
+    { number: 7, name: 'Sunday' },
+  ]
+  const today = new Date()
+  const todayNumber = today.getDay() === 0 ? 7 : today.getDay()
+  const todayName = weekdays.find((day) => day.number === todayNumber)?.name ?? 'Today'
+  const todayEntries = scheduleEntries.filter((entry) => entry.dayOfWeek === todayNumber).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+
+  async function handleAddSchedule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setFormMessage('')
+    const form = event.currentTarget
+    const formData = new FormData(form)
+    try {
+      await createFacultyTimetableEntry({
+        classSubjectId: String(formData.get('classSubjectId') ?? ''),
+        dayOfWeek: Number(formData.get('dayOfWeek')),
+        startsAt: String(formData.get('startsAt') ?? ''),
+        endsAt: String(formData.get('endsAt') ?? ''),
+        room: String(formData.get('room') ?? ''),
+      })
+      form.reset()
+      setFormMessage('Schedule entry added.')
+      router.refresh()
+    } catch (error) {
+      setFormMessage(error instanceof Error ? error.message : 'Could not add this schedule entry.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <section className="pulse-overview dashboard-feature-view attendance-dashboard-view" aria-labelledby="faculty-timetable-title">
+    <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />{profileTitle.toUpperCase()}</p><h1 id="faculty-timetable-title">Timetable</h1><p className="pulse-intro">Review your daily teaching sessions and full weekly schedule.</p></div><span className="pulse-ai-chip"><CalendarDays aria-hidden="true" />{profileName}</span></header>
+    {!useLiveData && <div className="pulse-demo-note" role="note"><span className="pulse-demo-badge">Sample schedule</span> Preview sessions illustrate the daily and weekly timetable views.</div>}
+    <section className="pulse-panel class-timetable-panel" aria-label="Faculty timetable">
+      <div className="class-timetable-tabs" role="tablist" aria-label="Schedule views">
+        <button type="button" role="tab" id="faculty-daily-tab" aria-selected={view === 'daily'} aria-controls="faculty-schedule-panel" className={view === 'daily' ? 'active' : ''} onClick={() => setView('daily')}>Daily schedule</button>
+        <button type="button" role="tab" id="faculty-weekly-tab" aria-selected={view === 'weekly'} aria-controls="faculty-schedule-panel" className={view === 'weekly' ? 'active' : ''} onClick={() => setView('weekly')}>Weekly schedule</button>
+      </div>
+      {useLiveData && <form className="faculty-manual-schedule" onSubmit={handleAddSchedule}>
+        <div className="faculty-manual-schedule-heading"><div><p className="pulse-kicker">MANUAL ENTRY</p><h2>Add a class to your timetable</h2><p>Choose one of your assigned subjects. It will appear in your daily and weekly schedule.</p></div></div>
+        {teachingAssignments.length ? <div className="faculty-manual-schedule-fields">
+          <label>Class and subject<select name="classSubjectId" required defaultValue=""><option value="" disabled>Select an assigned class</option>{teachingAssignments.map((assignment) => <option value={assignment.id} key={assignment.id}>{assignment.className} · {assignment.subjectName}</option>)}</select></label>
+          <label>Day<select name="dayOfWeek" defaultValue={String(todayNumber)}>{weekdays.map((day) => <option key={day.number} value={day.number}>{day.name}</option>)}</select></label>
+          <label>Start time<input name="startsAt" type="time" required /></label>
+          <label>End time<input name="endsAt" type="time" required /></label>
+          <label>Room<input name="room" type="text" maxLength={100} placeholder="e.g. Room 204" /></label>
+          <button className="pulse-primary-link" type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add to schedule'}</button>
+        </div> : <p className="faculty-manual-schedule-empty">No assigned class subjects are linked to this faculty account yet. Ask your HOD to assign a class and subject first.</p>}
+        {formMessage && <p className="faculty-manual-schedule-message" role="status">{formMessage}</p>}
+      </form>}
+      <div id="faculty-schedule-panel" role="tabpanel" aria-labelledby={view === 'daily' ? 'faculty-daily-tab' : 'faculty-weekly-tab'}>
+        {view === 'daily' ? <>
+          <div className="pulse-section-heading"><div><p className="pulse-kicker">{today.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p><h2>{todayName}&apos;s schedule</h2><p>Your classes, times, and rooms for today.</p></div><span className="pulse-ai-chip">{todayEntries.length} {todayEntries.length === 1 ? 'session' : 'sessions'}</span></div>
+          {todayEntries.length ? <div className="class-week-schedule"><article className="class-week-day"><h3>{todayName}</h3><div className="class-day-lessons">{todayEntries.map((entry) => <div className="class-schedule-lesson" key={entry.id}><time>{entry.startsAt.slice(0, 5)} – {entry.endsAt.slice(0, 5)}</time><div><strong>{entry.subjectName}</strong><span>{entry.room || 'Room not assigned'} · {entry.className}</span></div></div>)}</div></article></div> : <div className="pulse-match-callout" role="status"><Clock3 aria-hidden="true" /><span><strong>No sessions scheduled today</strong><small>No timetable entries match {todayName} yet. Check the weekly schedule, or add an assigned class using the manual entry form above.</small></span></div>}
+        </> : <>
+          <div className="pulse-section-heading"><div><p className="pulse-kicker">MONDAY – SUNDAY</p><h2>Weekly schedule</h2><p>All teaching sessions arranged by day and start time.</p></div><span className="pulse-ai-chip">{scheduleEntries.length} {scheduleEntries.length === 1 ? 'session' : 'sessions'} this week</span></div>
+          {scheduleEntries.length ? <div className="class-week-schedule">{weekdays.map((day) => {
+            const dayEntries = scheduleEntries.filter((entry) => entry.dayOfWeek === day.number).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+            if (!dayEntries.length) return null
+            return <article className="class-week-day" key={day.number}><h3>{day.name}</h3><div className="class-day-lessons">{dayEntries.map((entry) => <div className="class-schedule-lesson" key={entry.id}><time>{entry.startsAt.slice(0, 5)} – {entry.endsAt.slice(0, 5)}</time><div><strong>{entry.subjectName}</strong><span>{entry.room || 'Room not assigned'} · {entry.className}</span></div></div>)}</div></article>
+          })}</div> : <div className="pulse-match-callout" role="status"><CalendarDays aria-hidden="true" /><span><strong>No timetable entries yet</strong><small>Your teaching schedule will appear here once sessions have been added.</small></span></div>}
+        </>}
+      </div>
+    </section>
+  </section>
+}
+
+function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange, useLiveData, timetable, teachingAssignments, notes }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void; useLiveData: boolean; timetable: ERPWorkspaceData['timetable']; teachingAssignments: ERPWorkspaceData['teachingAssignments']; notes: ERPWorkspaceData['notes'] }) {
+  if (profileId === 'hospital' && feature.label === 'Academic Notes') return <FacultyAcademicNotes profileTitle={profileTitle} profileName={profileName} assignments={teachingAssignments} notes={notes} useLiveData={useLiveData} />
+  if (profileId === 'hospital' && feature.label === 'Timetable') return <FacultyTimetable profileTitle={profileTitle} profileName={profileName} entries={timetable} teachingAssignments={teachingAssignments} useLiveData={useLiveData} />
   if (useLiveData && profileId === 'donor' && feature.label === 'My Attendance') return <StudentAttendanceRecords />
   if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
   if (profileId === 'hod' && feature.label === 'Manual Data Entry') {

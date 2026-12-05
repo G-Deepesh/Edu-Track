@@ -1,6 +1,18 @@
 import { betterAuth } from 'better-auth'
 import { pool } from '@/lib/db'
 
+const configuredV0Origins = [
+  process.env.V0_RUNTIME_URL,
+  process.env.V0_DEV_APP_URL,
+  process.env.V0_BUILD_URL,
+  process.env.V0_SANDBOX_URL,
+].filter((origin): origin is string => Boolean(origin))
+
+// This workspace's exact v0 preview origin is not injected into its dev process.
+const developmentV0Origins = configuredV0Origins.length > 0
+  ? configuredV0Origins
+  : ['https://workspace-zidwa46s-ff3fc33749d4aac9.v0.build']
+
 if (!pool) {
   throw new Error('DATABASE_URL is required to initialize authentication.')
 }
@@ -16,18 +28,12 @@ export const auth = betterAuth({
         : process.env.V0_RUNTIME_URL),
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true,
+    disableSignUp: false,
     autoSignIn: true,
   },
   trustedOrigins: [
     ...(process.env.NODE_ENV === 'development'
-      ? [
-          'http://localhost:3000',
-          ...(process.env.V0_RUNTIME_URL ? [process.env.V0_RUNTIME_URL] : []),
-          ...(process.env.V0_DEV_APP_URL ? [process.env.V0_DEV_APP_URL] : []),
-          ...(process.env.V0_BUILD_URL ? [process.env.V0_BUILD_URL] : []),
-          ...(process.env.V0_SANDBOX_URL ? [process.env.V0_SANDBOX_URL] : []),
-        ]
+      ? ['http://localhost:3000', ...developmentV0Origins]
       : []),
     ...(process.env.NODE_ENV === 'production'
       ? [

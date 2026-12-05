@@ -109,7 +109,6 @@ export default function FacultyAttendanceWorkspace({
   }
 
   const startSession = () => {
-    setSessionDate(new Date().toISOString().slice(0, 10))
     setPhase('capture')
     setNotice('')
   }
@@ -175,7 +174,7 @@ export default function FacultyAttendanceWorkspace({
 
       <div className={styles.prototypeNotice} role="note">
         <TriangleAlert aria-hidden="true" />
-        <p><strong>Prototype only.</strong> Attendance and image previews stay in this page&apos;s memory and are cleared when you leave or reload. No face model is connected, so no recognition results are generated.</p>
+        <p><strong>Demo data only.</strong> No sign-up is needed to try the camera and attendance review. Photos and marks stay in this preview and are not saved to institutional records.</p>
       </div>
 
       <nav className={styles.sectionTabs} aria-label="Faculty attendance sections">
@@ -371,8 +370,8 @@ function CaptureStep({
     <aside className={styles.sideColumn}>
       <section className={styles.card} aria-labelledby="manual-review-next-title">
         <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>NEXT STEP</p><h2 id="manual-review-next-title">Manual roster review</h2></div><ClipboardCheck className={styles.headingIcon} aria-hidden="true" /></div>
-        <p className={styles.captureGuidance}>Photos are reference material only. You will mark each student present, absent, or excused yourself.</p>
-        <div className={styles.stepActions}><button type="button" className={styles.textButton} onClick={onBack}>Back to class</button><button type="button" className={styles.primaryButton} onClick={onContinue} disabled={!images.length}>Continue to manual review <ChevronRight aria-hidden="true" /></button></div>
+        <p className={styles.captureGuidance}>Photos are optional reference material. You can continue without a photo and mark each student present, absent, or excused yourself.</p>
+        <div className={styles.stepActions}><button type="button" className={styles.textButton} onClick={onBack}>Back to class</button><button type="button" className={styles.primaryButton} onClick={onContinue}>Continue to manual review <ChevronRight aria-hidden="true" /></button></div>
       </section>
     </aside>
   </div>
