@@ -21,14 +21,22 @@ export default function AuthForm({ redirectTo = '/', mode = 'sign-in' }: AuthFor
   const isSignUp = mode === 'sign-up'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const formData = new FormData(event.currentTarget)
+    const submittedName = formData.get('name')
+    const submittedEmail = formData.get('email')
+    const submittedPassword = formData.get('password')
+    const nameValue = typeof submittedName === 'string' ? submittedName.trim() : ''
+    const emailValue = typeof submittedEmail === 'string' ? submittedEmail.trim() : ''
+    const passwordValue = typeof submittedPassword === 'string' ? submittedPassword : ''
+
     event.preventDefault()
     setError('')
     setSubmitting(true)
 
     try {
       const result = isSignUp
-        ? await authClient.signUp.email({ name: name.trim(), email: ALLOWED_SIGNUP_EMAIL, password })
-        : await authClient.signIn.email({ email: email.trim(), password })
+        ? await authClient.signUp.email({ name: nameValue, email: ALLOWED_SIGNUP_EMAIL, password: passwordValue })
+        : await authClient.signIn.email({ email: emailValue, password: passwordValue })
 
       if (result.error) {
         setError(isSignUp
