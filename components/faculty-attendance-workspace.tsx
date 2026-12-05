@@ -67,6 +67,7 @@ export default function FacultyAttendanceWorkspace({
   const [summary, setSummary] = useState<SessionSummary | null>(null)
   const [notice, setNotice] = useState('')
   const [previewQrImage, setPreviewQrImage] = useState('')
+  const [signInRequired, setSignInRequired] = useState(false)
   const imageUrls = useRef<string[]>([])
   const classInfo = assignedClasses.find((item) => item.id === selectedClassId) ?? assignedClasses[0]
 
@@ -125,8 +126,7 @@ export default function FacultyAttendanceWorkspace({
   }
 
   const startSession = () => {
-    setSessionDate(new Date().toISOString().slice(0, 10))
-    setPhase('capture')
+    setSignInRequired(true)
     setNotice('')
   }
 
@@ -191,8 +191,16 @@ export default function FacultyAttendanceWorkspace({
 
       <div className={styles.prototypeNotice} role="note">
         <TriangleAlert aria-hidden="true" />
-        <p><strong>Demo data only.</strong> This preview does not access student records or send photos for matching. The consent-based face matcher is available in the live Attendance workspace after signing in with an active faculty, class-teacher, or HOD account. Treat matches as suggestions and verify every identity manually. <a href="/sign-in">Sign in to continue</a></p>
+        <p><strong>Demo data only.</strong> This preview does not access student records. You can explore freely; you will be asked to sign in only when you start taking attendance.</p>
       </div>
+
+      {signInRequired && <section className={`${styles.card} ${styles.signInPrompt}`} role="alertdialog" aria-labelledby="attendance-sign-in-title" aria-describedby="attendance-sign-in-copy">
+        <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>SIGN IN REQUIRED</p><h2 id="attendance-sign-in-title">Sign in to start taking attendance</h2><p id="attendance-sign-in-copy">Live attendance needs a verified faculty account so only your assigned classes are used. After you sign in, starting attendance shows a 2-minute QR code; students scan it, share their location, and submit a selfie that is stored for your manual verification.</p></div></div>
+        <div className={styles.stepActions}>
+          <a className={styles.primaryButton} href="/sign-in?next=%2F%3Fsection%3Dattendance">Sign in to continue <ChevronRight aria-hidden="true" /></a>
+          <button type="button" className={styles.textButton} onClick={() => setSignInRequired(false)}>Not now</button>
+        </div>
+      </section>}
 
       {activeSection === 'Attendance' && <section className={`${styles.card} ${styles.previewQrCard}`} aria-labelledby="preview-qr-title">
         <div className={styles.previewQrCopy}>
@@ -200,7 +208,7 @@ export default function FacultyAttendanceWorkspace({
           <h2 id="preview-qr-title">QR check-in preview</h2>
           <p>See how a student-facing attendance QR appears during a class session.</p>
           <p className={styles.previewQrNotice} role="note">Demo only. This sample code does not create an attendance session or check students in. Sign in with an active faculty account to generate a secure, expiring QR.</p>
-          <a className={styles.secondaryButton} href="/sign-in">Sign in for live attendance</a>
+          <button className={styles.secondaryButton} type="button" onClick={startSession}>Start live attendance</button>
         </div>
         <div className={styles.previewQrVisual}>
           {previewQrImage ? <img src={previewQrImage} alt="Demo QR code preview; scanning it will not check in a student" /> : <span role="status">Preparing QR preview…</span>}

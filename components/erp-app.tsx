@@ -201,9 +201,9 @@ type ERPWorkspaceData = {
   notes: Array<{ id: string; title: string; body: string; visibility: string; createdAt: Date }>
 }
 
-export default function ERPApp({ initialRole, userName, workspace, previewMode }: { initialRole: string; userName: string; workspace: ERPWorkspaceData; previewMode: boolean }) {
+export default function ERPApp({ initialRole, userName, workspace, previewMode, initialSection = 'Overview' }: { initialRole: string; userName: string; workspace: ERPWorkspaceData; previewMode: boolean; initialSection?: string }) {
   const roleProfile = roleToDashboard[initialRole] ?? 'donor'
-  const [active, setActive] = useState('Overview')
+  const [active, setActive] = useState(initialSection === 'Attendance' && roleProfile === 'hospital' ? 'Attendance' : 'Overview')
   const [activeSubfeatureLabel, setActiveSubfeatureLabel] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedProfile, setSelectedProfile] = useState<DashboardProfileId>(roleProfile)

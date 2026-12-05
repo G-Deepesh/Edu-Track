@@ -6,10 +6,14 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { erpMemberships } from '@/lib/db/erp-schema'
 
-export default async function HomePage() {
+const previewWorkspace = { role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ section?: string | string[] }> }) {
+  const params = await searchParams
+  const initialSection = params.section === 'attendance' ? 'Attendance' : 'Overview'
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) {
-    return <ERPApp initialRole="hod" userName="Department Admin" workspace={{ role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }} previewMode />
+    return <ERPApp initialRole="hod" userName="Department Admin" workspace={previewWorkspace} previewMode />
   }
 
   let [membership] = await db.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
@@ -18,8 +22,8 @@ export default async function HomePage() {
     ;[membership] = await db.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
   }
 
-  if (!membership || membership.status !== 'active') return <ERPApp initialRole="hod" userName="Department Admin" workspace={{ role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }} previewMode />
+  if (!membership || membership.status !== 'active') return <ERPApp initialRole="hod" userName="Department Admin" workspace={previewWorkspace} previewMode />
 
   const workspace = await getAcademicWorkspace()
-  return <ERPApp initialRole={membership.role} userName={session.user.name} workspace={workspace} previewMode={false} />
+  return <ERPApp initialRole={membership.role} userName={session.user.name} workspace={workspace} previewMode={false} initialSection={initialSection} />
 }
