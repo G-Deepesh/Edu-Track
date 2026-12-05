@@ -2,6 +2,7 @@
 
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
+import { revalidatePath } from 'next/cache'
 import { del, get, list, put } from '@vercel/blob'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
@@ -295,7 +296,34 @@ export async function getAcademicWorkspace() {
   const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, createdAt: erpAcademicNotes.createdAt })
     .from(erpAcademicNotes).where(noteVisibility).orderBy(desc(erpAcademicNotes.updatedAt)).limit(20)
 
-  return { user: { id: user.id, name: user.name, email: user.email }, role, departmentId, classes, timetable, announcements, notes }
+  const teachingAssignments = role === 'faculty' && departmentId
+    ? await db.select({ id: erpClassSubjects.id, className: erpClasses.name, subjectName: erpSubjects.name })
+        .from(erpClassSubjects)
+        .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+        .innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
+        .where(and(eq(erpClassSubjects.facultyId, user.id), eq(erpClasses.departmentId, departmentId)))
+    : []
+
+  return { user: { id: user.id, name: user.name, email: user.email }, role, departmentId, classes, timetable, teachingAssignments, announcements, notes }
+}
+
+export async function createFacultyTimetableEntry(input: { classSubjectId: string; dayOfWeek: number; startsAt: string; endsAt: string; room: string }) {
+  const { user, membership } = await requireRole('faculty')
+  if (!Number.isInteger(input.dayOfWeek) || input.dayOfWeek < 1 || input.dayOfWeek > 7) throw new Error('Choose a valid day of the week.')
+  if (!/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(input.startsAt) || !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(input.endsAt) || input.startsAt >= input.endsAt) throw new Error('Enter a valid start and end time.')
+  const room = input.room.trim()
+  if (room.length > 100) throw new Error('Room must be 100 characters or fewer.')
+
+  const [assignment] = await db.select({ id: erpClassSubjects.id })
+    .from(erpClassSubjects)
+    .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .where(and(eq(erpClassSubjects.id, input.classSubjectId), eq(erpClassSubjects.facultyId, user.id), eq(erpClasses.departmentId, membership.departmentId!)))
+    .limit(1)
+  if (!assignment) throw new Error('Choose one of your assigned classes and subjects.')
+
+  await db.insert(erpTimetableEntries).values({ classSubjectId: assignment.id, dayOfWeek: input.dayOfWeek, startsAt: input.startsAt, endsAt: input.endsAt, room })
+  revalidatePath('/')
+  return { ok: true }
 }
 
 export async function createClass(input: { name: string; code: string; academicYear?: string; semester?: string }) {

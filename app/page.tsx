@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { erpMemberships } from '@/lib/db/erp-schema'
 
-const previewWorkspace = { role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }
+const previewWorkspace = { role: 'hod', classes: [], timetable: [], teachingAssignments: [], announcements: [], notes: [] }
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ section?: string | string[]; profile?: string | string[] }> }) {
   const params = await searchParams

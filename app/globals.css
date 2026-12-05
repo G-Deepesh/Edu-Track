@@ -652,6 +652,18 @@ body { margin: 0; background: linear-gradient(132deg, #bd8052 0%, #d2b397 27%, #
 .profile-settings fieldset { border: 0; padding: 0; margin: 0; }
 .text-style-options { display: flex; gap: 5px; margin-top: 7px; }
 
+.faculty-manual-schedule { margin: 0 0 22px; padding: 20px; border: 1px solid rgba(73, 109, 91, .18); border-radius: 16px; background: rgba(239, 247, 242, .72); }
+.faculty-manual-schedule-heading h2 { margin: 4px 0; color: #304941; font-size: 17px; }
+.faculty-manual-schedule-heading p:last-child, .faculty-manual-schedule-empty { margin: 0; color: #657b70; font-size: 13px; line-height: 1.5; }
+.faculty-manual-schedule-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.faculty-manual-schedule-fields label { display: flex; min-width: 0; flex-direction: column; gap: 6px; color: #405b4d; font-size: 12px; font-weight: 600; }
+.faculty-manual-schedule-fields input, .faculty-manual-schedule-fields select { width: 100%; min-height: 42px; padding: 9px 10px; border: 1px solid rgba(73, 109, 91, .24); border-radius: 9px; background: #fff; color: #304941; font: inherit; }
+.faculty-manual-schedule-fields button { align-self: end; min-height: 42px; justify-content: center; cursor: pointer; }
+.faculty-manual-schedule-fields button:disabled { cursor: wait; opacity: .65; }
+.faculty-manual-schedule-message { margin: 12px 0 0; color: #405b4d; font-size: 13px; }
+@media (max-width: 700px) { .faculty-manual-schedule-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .faculty-manual-schedule-fields { grid-template-columns: 1fr; } }
+
 .app-shell.pulse-shell .dash-overview .dash-overview-card,
 .app-shell.pulse-shell .dash-overview .dash-overview-metric,
 .app-shell.pulse-shell .dash-overview .dash-overview-header {
