@@ -71,6 +71,57 @@ CREATE TABLE IF NOT EXISTS erp_memberships (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS erp_classes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  code text NOT NULL,
+  academic_year text NOT NULL DEFAULT '2026-27',
+  semester text NOT NULL DEFAULT 'Semester 1',
+  class_teacher_id text REFERENCES "user"(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_subjects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  code text NOT NULL,
+  name text NOT NULL,
+  credits integer NOT NULL DEFAULT 3,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_class_subjects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  class_id uuid NOT NULL REFERENCES erp_classes(id) ON DELETE CASCADE,
+  subject_id uuid NOT NULL REFERENCES erp_subjects(id) ON DELETE CASCADE,
+  faculty_id text REFERENCES "user"(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT erp_class_subjects_class_subject_unique UNIQUE (class_id, subject_id)
+);
+
+CREATE TABLE IF NOT EXISTS erp_timetable_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  class_subject_id uuid NOT NULL REFERENCES erp_class_subjects(id) ON DELETE CASCADE,
+  day_of_week smallint NOT NULL,
+  starts_at time NOT NULL,
+  ends_at time NOT NULL,
+  room text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS erp_announcements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  author_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  title text NOT NULL,
+  body text NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS hospital_alert_preferences (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id text NOT NULL DEFAULT 'hospital-workspace',
