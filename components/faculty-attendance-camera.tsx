@@ -23,6 +23,8 @@ export default function FacultyAttendanceCamera({
   const streamRef = useRef<MediaStream | null>(null)
   const busyRef = useRef(false)
   const [active, setActive] = useState(false)
+  const [cameraReady, setCameraReady] = useState(false)
+  const [captureBusy, setCaptureBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [faceMatches, setFaceMatches] = useState<Record<string, FaceMatches>>({})
@@ -40,14 +42,6 @@ export default function FacultyAttendanceCamera({
     streamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
-  useEffect(() => {
-    if (!active) return
-    const timer = window.setInterval(() => {
-      void captureFrame()
-    }, 3000)
-    return () => window.clearInterval(timer)
-  }, [active, classSubjectId, sessionDate, captures.length])
-
   async function startCamera() {
     setError('')
     setMessage('Requesting camera permission…')
@@ -63,7 +57,8 @@ export default function FacultyAttendanceCamera({
       })
       streamRef.current = stream
       setActive(true)
-      setMessage('Camera is live. A review image is saved and checked against this class roster every 3 seconds.')
+      setCameraReady(false)
+      setMessage('Camera is live. Take a photo when you are ready; it will be saved privately for this class and date.')
     } catch (reason) {
       const name = reason instanceof DOMException ? reason.name : ''
       setError(name === 'NotAllowedError'
@@ -79,6 +74,7 @@ export default function FacultyAttendanceCamera({
     streamRef.current?.getTracks().forEach((track) => track.stop())
     streamRef.current = null
     setActive(false)
+    setCameraReady(false)
     setMessage('Camera stopped.')
   }
 
@@ -86,6 +82,8 @@ export default function FacultyAttendanceCamera({
     const video = videoRef.current
     if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || busyRef.current || captures.length >= 40) return
     busyRef.current = true
+    setCaptureBusy(true)
+    setError('')
     try {
       const canvas = document.createElement('canvas')
       canvas.width = 320
@@ -110,7 +108,8 @@ export default function FacultyAttendanceCamera({
       formData.set('file', new File([image], `attendance-${Date.now()}.jpg`, { type: 'image/jpeg' }))
       const saved = await saveAttendanceCapture(formData)
       const capturedTime = new Date(saved.capturedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-      setMessage(`Saved review image at ${capturedTime}. Checking enrolled students’ consented reference photos…`)
+      setMessage(`Saved photo at ${capturedTime}. Checking enrolled students’ consented reference photos…`)
+      onSaved()
       try {
         const matchForm = new FormData()
         matchForm.set('classSubjectId', classSubjectId)
@@ -122,33 +121,36 @@ export default function FacultyAttendanceCamera({
           setPendingReview({ pathname: saved.pathname, matches: result.matches })
           setMessage(`Matching paused at ${capturedTime}. Review the suggested student photos before starting another capture.`)
         } else {
-          setMessage(`No likely match for the ${capturedTime} image. Review the roster manually; capture will continue.`)
+          setMessage(`No likely match for the ${capturedTime} image. Review the roster manually; take another photo when you are ready.`)
         }
       } catch (reason) {
         const detail = reason instanceof Error ? reason.message : 'Face matching could not be completed.'
         setFaceMatchErrors((current) => ({ ...current, [saved.pathname]: detail }))
         setMessage(`Saved the ${capturedTime} review image; matching was unavailable.`)
       }
-      onSaved()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The image could not be saved. Please try again.')
     } finally {
       busyRef.current = false
+      setCaptureBusy(false)
     }
   }
 
   return <section className={styles.cameraCard} aria-labelledby="attendance-camera-title">
     <div className={styles.cameraHeading}>
       <span className={styles.cameraIcon}><ScanFace aria-hidden="true" /></span>
-      <div><h3 id="attendance-camera-title">Live camera review</h3><p>Each new saved frame is compared with consented reference photos for active students enrolled in this class. Suggested identities appear for faculty review; matching never marks attendance.</p></div>
+      <div><h3 id="attendance-camera-title">Classroom photos</h3><p>Open the camera and take each photo yourself. Images are stored privately, with the class, date, faculty member, and capture time recorded for attendance review. Optional matching only suggests identities; it never marks attendance.</p></div>
     </div>
     <div className={styles.cameraControls}>
       {!active
-        ? <button className={styles.cameraButton} type="button" onClick={() => void startCamera()} disabled={!classSubjectId || Boolean(pendingReview)}><Camera aria-hidden="true" />Open camera &amp; continue</button>
-        : <button className={styles.cameraButton} type="button" onClick={stopCamera}><CircleStop aria-hidden="true" />Stop camera</button>}
+        ? <button className={styles.cameraButton} type="button" onClick={() => void startCamera()} disabled={!classSubjectId || Boolean(pendingReview) || captures.length >= 40}><Camera aria-hidden="true" />Open camera</button>
+        : <>
+          <button className={styles.cameraButton} type="button" onClick={() => void captureFrame()} disabled={!cameraReady || captureBusy || captures.length >= 40}><Camera aria-hidden="true" />{captureBusy ? 'Saving photo…' : 'Take photo'}</button>
+          <button className={styles.cameraButton} type="button" onClick={stopCamera}><CircleStop aria-hidden="true" />Close camera</button>
+        </>}
       <span>{captures.length} / 40 saved for this class and date</span>
     </div>
-    {active && <video ref={videoRef} className={styles.cameraPreview} autoPlay muted playsInline aria-label="Live front-facing camera preview" />}
+    {active && <video ref={videoRef} className={styles.cameraPreview} autoPlay muted playsInline onLoadedMetadata={() => setCameraReady(true)} aria-label="Live front-facing camera preview" />}
     {error && <p className={styles.cameraError} role="alert">{error}</p>}
     {message && <p className={styles.cameraMessage} role="status" aria-live="polite">{message}</p>}
     {pendingReview && <section className={styles.matchReviewPanel} aria-labelledby="match-review-title">

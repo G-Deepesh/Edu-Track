@@ -208,7 +208,7 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
         </div>}
         {qrUrl && qrExpiresAt && qrExpiresAt <= qrNow && <p className={styles.cameraMessage} role="status">This QR expired. Start attendance again to display a fresh code.</p>}
       </section>}
-      {assignment && qrExpiresAt !== null && <FacultyAttendanceCamera key={qrExpiresAt} classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
+      {assignment && <FacultyAttendanceCamera key={`${assignment.id}-${sessionDate}`} classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
       {loadError && <p className={styles.error} role="alert">Attendance data could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {notice && <p className={styles.success} role="status">{notice}</p>}

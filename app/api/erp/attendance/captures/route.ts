@@ -4,7 +4,7 @@ import { headers } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { erpClassSubjects, erpClasses, erpMemberships } from '@/lib/db/erp-schema'
+import { erpAttendanceCaptures, erpClassSubjects, erpClasses, erpMemberships } from '@/lib/db/erp-schema'
 
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -35,6 +35,13 @@ export async function GET(request: NextRequest) {
   if (!allowed || !pathname.startsWith(prefix) || pathname.length > 500 || pathname.includes('..')) {
     return NextResponse.json({ error: 'Not found.' }, { status: 404 })
   }
+  const [capture] = await db.select({ pathname: erpAttendanceCaptures.photoPath }).from(erpAttendanceCaptures)
+    .where(and(
+      eq(erpAttendanceCaptures.classSubjectId, classSubjectId),
+      eq(erpAttendanceCaptures.sessionDate, sessionDate),
+      eq(erpAttendanceCaptures.photoPath, pathname),
+    )).limit(1)
+  if (!capture) return NextResponse.json({ error: 'Not found.' }, { status: 404 })
 
   try {
     const result = await get(pathname, {

@@ -131,6 +131,15 @@ export const erpAttendanceSessions = pgTable('erp_attendance_sessions', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [unique('erp_attendance_sessions_class_date_unique').on(table.classSubjectId, table.sessionDate)])
 
+export const erpAttendanceCaptures = pgTable('erp_attendance_captures', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  classSubjectId: uuid('class_subject_id').notNull().references(() => erpClassSubjects.id, { onDelete: 'cascade' }),
+  sessionDate: date('session_date').notNull(),
+  capturedBy: text('captured_by').notNull().references(() => authUsers.id, { onDelete: 'restrict' }),
+  photoPath: text('photo_path').notNull().unique(),
+  capturedAt: timestamp('captured_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const erpAttendanceRecords = pgTable('erp_attendance_records', {
   id: uuid('id').defaultRandom().primaryKey(),
   sessionId: uuid('session_id').notNull().references(() => erpAttendanceSessions.id, { onDelete: 'cascade' }),

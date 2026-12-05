@@ -11,6 +11,7 @@ import {
   erpDepartments,
   erpAcademicNotes,
   erpAnnouncements,
+  erpAttendanceCaptures,
   erpAttendanceRecords,
   erpAttendanceSessions,
   erpAttendanceSubmissions,
@@ -825,9 +826,11 @@ export async function getAttendanceConsoleData(sessionDate: string) {
       .leftJoin(erpAttendanceSubmissions, and(eq(erpAttendanceSubmissions.sessionId, erpAttendanceSessions.id), eq(erpAttendanceSubmissions.studentId, erpEnrollments.studentId)))
       .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.status, 'active')))
       .orderBy(authUsers.name)
-    const { blobs } = await list({ prefix: `attendance/${assignment.id}/${sessionDate}/` })
-    const captures = blobs.map((blob) => ({ pathname: blob.pathname, capturedAt: blob.uploadedAt.toISOString() }))
-    return { ...assignment, students, captures }
+    const captures = await db.select({ pathname: erpAttendanceCaptures.photoPath, capturedAt: erpAttendanceCaptures.capturedAt })
+      .from(erpAttendanceCaptures)
+      .where(and(eq(erpAttendanceCaptures.classSubjectId, assignment.id), eq(erpAttendanceCaptures.sessionDate, sessionDate)))
+      .orderBy(desc(erpAttendanceCaptures.capturedAt))
+    return { ...assignment, students, captures: captures.map((capture) => ({ pathname: capture.pathname, capturedAt: capture.capturedAt.toISOString() })) }
   }))
   const today = new Date().toISOString().slice(0, 10)
   const [clock] = await db.select({ id: erpFacultyTimeEntries.id, workDate: erpFacultyTimeEntries.workDate, checkInAt: erpFacultyTimeEntries.checkInAt, checkOutAt: erpFacultyTimeEntries.checkOutAt })
@@ -854,12 +857,25 @@ export async function saveAttendanceCapture(formData: FormData) {
     role === 'hod' || (role === 'faculty' && assignment.facultyId === user.id) || (role === 'class_teacher' && assignment.classTeacherId === user.id)
   )
   if (!canCapture) throw new Error('You are not assigned to this class subject.')
+  const existingCaptures = await db.select({ id: erpAttendanceCaptures.id }).from(erpAttendanceCaptures)
+    .where(and(eq(erpAttendanceCaptures.classSubjectId, assignment.id), eq(erpAttendanceCaptures.sessionDate, sessionDate)))
+    .limit(40)
+  if (existingCaptures.length >= 40) throw new Error('This session has reached its 40-photo review limit.')
   const prefix = `attendance/${assignment.id}/${sessionDate}/`
-  const { blobs } = await list({ prefix })
-  if (blobs.length >= 40) throw new Error('This session has reached its 40-photo review limit.')
   const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-  const blob = await put(`${prefix}${randomUUID()}.${extension}`, file, { access: 'private', addRandomSuffix: false })
-  return { pathname: blob.pathname, capturedAt: new Date().toISOString() }
+  const blob = await put(`${prefix}${randomUUID()}.${extension}`, file, { access: 'private', addRandomSuffix: false, contentType: file.type })
+  try {
+    const [capture] = await db.insert(erpAttendanceCaptures).values({
+      classSubjectId: assignment.id,
+      sessionDate,
+      capturedBy: user.id,
+      photoPath: blob.pathname,
+    }).returning({ pathname: erpAttendanceCaptures.photoPath, capturedAt: erpAttendanceCaptures.capturedAt })
+    return { pathname: capture.pathname, capturedAt: capture.capturedAt.toISOString() }
+  } catch (reason) {
+    await del(blob.url).catch(() => undefined)
+    throw reason
+  }
 }
 
 export async function recordAttendance(input: { classSubjectId: string; studentId: string; sessionDate: string; status: 'present' | 'absent' | 'late' | 'excused'; note?: string }) {
