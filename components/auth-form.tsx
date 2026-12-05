@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { DEFAULT_SIGNUP_EMAIL } from '@/lib/auth-policy'
@@ -12,7 +11,6 @@ type AuthFormProps = {
 }
 
 export default function AuthForm({ redirectTo = '/', mode = 'sign-in' }: AuthFormProps) {
-  const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState(mode === 'sign-up' ? DEFAULT_SIGNUP_EMAIL : '')
   const [password, setPassword] = useState('')
@@ -45,8 +43,7 @@ export default function AuthForm({ redirectTo = '/', mode = 'sign-in' }: AuthFor
         return
       }
 
-      router.replace(redirectTo)
-      router.refresh()
+      window.location.replace(redirectTo)
     } catch {
       setError('Authentication is temporarily unavailable. Please try again.')
     } finally {

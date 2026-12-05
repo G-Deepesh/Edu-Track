@@ -144,7 +144,7 @@ export default function FacultyAttendanceCamera({
     </div>
     <div className={styles.cameraControls}>
       {!active
-        ? <button className={styles.cameraButton} type="button" onClick={() => void startCamera()} disabled={!classSubjectId || Boolean(pendingReview)}><Camera aria-hidden="true" />Allow front camera &amp; start capture</button>
+        ? <button className={styles.cameraButton} type="button" onClick={() => void startCamera()} disabled={!classSubjectId || Boolean(pendingReview)}><Camera aria-hidden="true" />Open camera &amp; continue</button>
         : <button className={styles.cameraButton} type="button" onClick={stopCamera}><CircleStop aria-hidden="true" />Stop camera</button>}
       <span>{captures.length} / 40 saved for this class and date</span>
     </div>

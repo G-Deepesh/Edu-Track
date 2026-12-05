@@ -36,6 +36,8 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
   const [qrError, setQrError] = useState('')
   const { data, error: loadError, isLoading, mutate } = useSWR(['erp-attendance-console', sessionDate], ([, date]) => getAttendanceConsoleData(date))
   const assignment = data?.assignments.find((item) => item.id === selectedAssignmentId) ?? data?.assignments[0]
+  const qrRemainingSeconds = qrExpiresAt ? Math.max(0, Math.ceil((qrExpiresAt - qrNow) / 1000)) : 0
+  const qrTimerLabel = `${String(Math.floor(qrRemainingSeconds / 60)).padStart(2, '0')}:${String(qrRemainingSeconds % 60).padStart(2, '0')}`
   const students = assignment?.students ?? []
   const recordedCount = students.filter((student) => Boolean(student.status)).length
   const needsReviewCount = students.length - recordedCount
@@ -193,14 +195,20 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
           </div>
         </div>
       </div>}
-      {assignment && <FacultyAttendanceCamera classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
       {assignment && <section className={styles.qrCard} aria-labelledby="attendance-qr-title">
         <div className={styles.qrHeading}><span className={styles.qrIcon}><QrCode aria-hidden="true" /></span><div><p className={styles.kicker}>STUDENT SELF CHECK-IN</p><h3 id="attendance-qr-title">Start attendance and show QR</h3><p>Allow location while you are in the classroom. Students scan the randomized code, share their location, and submit a selfie for your manual review. Each code expires after two minutes.</p></div></div>
         <button className={styles.qrButton} type="button" onClick={() => void generateQr()} disabled={qrBusy}>{qrBusy ? 'Starting attendance…' : qrExpiresAt && qrExpiresAt > qrNow ? 'Refresh 2-minute QR code' : qrUrl ? 'Start a new 2-minute QR code' : 'Start attendance'}</button>
         {qrError && <p className={styles.cameraError} role="alert">{qrError}</p>}
-        {qrImage && qrExpiresAt && qrExpiresAt > qrNow && <div className={styles.qrResult}><img src={qrImage} alt="Randomized QR code for this class attendance check-in" /><p>Valid until {new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. Expires in {Math.ceil((qrExpiresAt - qrNow) / 1000)} seconds. Location is checked against the instructor&apos;s starting point (150 m classroom radius).</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>}
+        {qrImage && qrExpiresAt && qrExpiresAt > qrNow && <div className={styles.qrResult}>
+          <img src={qrImage} alt="Randomized QR code for this class attendance check-in" />
+          <div className={styles.qrDetails}><p>Valid until {new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. Location is checked against the instructor&apos;s starting point (150 m classroom radius).</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>
+          <div className={styles.qrCountdown} role="timer" aria-label={`QR code expires in ${Math.floor(qrRemainingSeconds / 60)} minutes and ${qrRemainingSeconds % 60} seconds`}>
+            <span>Time remaining</span><strong>{qrTimerLabel}</strong><progress max={120} value={Math.min(120, qrRemainingSeconds)} aria-label="QR code validity remaining" />
+          </div>
+        </div>}
         {qrUrl && qrExpiresAt && qrExpiresAt <= qrNow && <p className={styles.cameraMessage} role="status">This QR expired. Start attendance again to display a fresh code.</p>}
       </section>}
+      {assignment && qrExpiresAt !== null && <FacultyAttendanceCamera key={qrExpiresAt} classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
       {loadError && <p className={styles.error} role="alert">Attendance data could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
