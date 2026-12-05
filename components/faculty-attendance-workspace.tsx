@@ -51,11 +51,9 @@ function createDemoRoster(): DemoStudent[] {
 export default function FacultyAttendanceWorkspace({
   activeSection,
   onNavigate,
-  authenticated,
 }: {
   activeSection: string
   onNavigate: (section: string) => void
-  authenticated: boolean
 }) {
   const [phase, setPhase] = useState<Phase>('setup')
   const [selectedClassId, setSelectedClassId] = useState(assignedClasses[0].id)
@@ -67,7 +65,6 @@ export default function FacultyAttendanceWorkspace({
   const [sessionDate, setSessionDate] = useState('')
   const [summary, setSummary] = useState<SessionSummary | null>(null)
   const [notice, setNotice] = useState('')
-  const [signInRequired, setSignInRequired] = useState(false)
   const imageUrls = useRef<string[]>([])
   const classInfo = assignedClasses.find((item) => item.id === selectedClassId) ?? assignedClasses[0]
 
@@ -112,11 +109,7 @@ export default function FacultyAttendanceWorkspace({
   }
 
   const startSession = () => {
-    if (authenticated) {
-      setNotice('This account is signed in but does not have an active faculty role. Ask your department administrator to enable faculty access.')
-      return
-    }
-    setSignInRequired(true)
+    setPhase('capture')
     setNotice('')
   }
 
@@ -181,25 +174,8 @@ export default function FacultyAttendanceWorkspace({
 
       <div className={styles.prototypeNotice} role="note">
         <TriangleAlert aria-hidden="true" />
-        <p><strong>Demo data only.</strong> This preview does not access student records. You can explore freely; you will be asked to sign in only when you start taking attendance.</p>
+        <p><strong>Demo data only.</strong> No sign-up is needed to try the camera and attendance review. Photos and marks stay in this preview and are not saved to institutional records.</p>
       </div>
-
-      {signInRequired && <section className={`${styles.card} ${styles.signInPrompt}`} role="alertdialog" aria-labelledby="attendance-sign-in-title" aria-describedby="attendance-sign-in-copy">
-        <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>SIGN IN REQUIRED</p><h2 id="attendance-sign-in-title">Sign in to start taking attendance</h2><p id="attendance-sign-in-copy">Live attendance needs a verified faculty account so only your assigned classes are used. After you sign in, starting attendance shows a 2-minute QR code; students scan it, share their location, and submit a selfie that is stored for your manual verification.</p></div></div>
-        <div className={styles.stepActions}>
-          <a className={styles.primaryButton} href="/sign-in?next=%2F%3Fprofile%3Dfaculty%26section%3Dattendance">Sign in to continue <ChevronRight aria-hidden="true" /></a>
-          <button type="button" className={styles.textButton} onClick={() => setSignInRequired(false)}>Not now</button>
-        </div>
-      </section>}
-
-      {activeSection === 'Attendance' && <section className={`${styles.card} ${styles.liveQrAccess}`} aria-labelledby="live-qr-access-title">
-        <div>
-          <p className={styles.sectionKicker}>STUDENT SELF CHECK-IN</p>
-          <h2 id="live-qr-access-title">Generate a real class check-in QR</h2>
-          <p>{authenticated ? 'Live attendance is available only to accounts with an active faculty role. Ask your department administrator to enable faculty access for this account.' : 'Sign in with an active faculty account to use your assigned classes. When you start a session, your browser will ask to share the classroom location; students are asked for location and camera access only when they choose those steps.'}</p>
-        </div>
-        {!authenticated && <button className={styles.secondaryButton} type="button" onClick={startSession}>Sign in to start live attendance</button>}
-      </section>}
 
       <nav className={styles.sectionTabs} aria-label="Faculty attendance sections">
         {sections.map((section) => (
