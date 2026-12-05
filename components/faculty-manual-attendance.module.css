@@ -109,6 +109,17 @@
 .qrResult img { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; }
 .qrResult p, .qrResult a { margin: 0; color: #766443; font-size: 10px; line-height: 1.5; }
 .qrResult a { color: #247562; font-weight: 750; }
+.studentSubmission { display: flex; min-width: 190px; align-items: center; gap: 9px; }
+.studentSubmission > img { display: block; width: 62px; height: 62px; flex: none; border-radius: 9px; background: #e7f4ef; object-fit: cover; }
+.studentSubmission > span { display: flex; flex-direction: column; gap: 3px; }
+.studentSubmission strong { color: #403722; font-size: 10px; text-transform: capitalize; }
+.studentSubmission small { color: #887653; font-size: 9px; }
+.reviewActions { display: flex; min-width: 145px; flex-direction: column; align-items: stretch; gap: 6px; }
+.reviewActions .saveButton { white-space: nowrap; }
+.rejectButton { min-height: 32px; padding: 0 11px; border: 1px solid rgba(146, 58, 67, .2); border-radius: 9px; background: rgba(168, 73, 80, .08); color: #923a43; font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
+.rejectButton:hover:not(:disabled) { background: rgba(168, 73, 80, .15); }
+.rejectButton:focus-visible { outline: 2px solid #923a43; outline-offset: 3px; }
+.rejectButton:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 480px) { .qrResult { grid-template-columns: 1fr; max-width: 260px; } }
 @media (max-width: 760px) { .clockCard, .rosterHeading { align-items: stretch; flex-direction: column; } .clockActions { justify-content: flex-start; } .controls { width: 100%; } .controls label { flex: 1; min-width: 0; } }
 @media (max-width: 450px) { .clockCard, .rosterCard { padding: 15px; } .controls { flex-direction: column; } .clockActions { display: grid; grid-template-columns: 1fr 1fr; } }

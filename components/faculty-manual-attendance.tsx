@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import QRCode from 'qrcode'
 import { CalendarDays, Check, ClipboardCheck, Clock3, QrCode, Search, Users } from 'lucide-react'
-import { clockStaff, createAttendanceCheckinQr, getAttendanceConsoleData, markAttendance } from '@/app/actions/erp'
+import { clockStaff, createAttendanceCheckinQr, getAttendanceConsoleData, markAttendance, reviewAttendanceSubmission } from '@/app/actions/erp'
 import FacultyAttendanceCamera from './faculty-attendance-camera'
 import FacultyFaceMatch from './faculty-face-match'
 import styles from './faculty-manual-attendance.module.css'
 
 type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused'
 type ReviewFilter = 'all' | 'needs-review' | AttendanceStatus
+type LocationReading = { latitude: number; longitude: number; accuracy: number }
 
 function localDate() {
   const now = new Date()
@@ -29,6 +30,8 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
   const [qrUrl, setQrUrl] = useState('')
   const [qrImage, setQrImage] = useState('')
   const [qrExpiresAt, setQrExpiresAt] = useState<number | null>(null)
+  const [qrNow, setQrNow] = useState(Date.now())
+  const [facultyLocation, setFacultyLocation] = useState<LocationReading | null>(null)
   const [qrBusy, setQrBusy] = useState(false)
   const [qrError, setQrError] = useState('')
   const { data, error: loadError, isLoading, mutate } = useSWR(['erp-attendance-console', sessionDate], ([, date]) => getAttendanceConsoleData(date))
@@ -52,8 +55,15 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
   useEffect(() => {
     setQrUrl('')
     setQrExpiresAt(null)
+    setFacultyLocation(null)
     setQrError('')
   }, [assignment?.id, sessionDate])
+
+  useEffect(() => {
+    if (!qrExpiresAt) return
+    const timer = window.setInterval(() => setQrNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [qrExpiresAt])
 
   useEffect(() => {
     let cancelled = false
@@ -67,16 +77,38 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
     return () => { cancelled = true }
   }, [qrUrl])
 
+  function requestFacultyLocation() {
+    return new Promise<LocationReading>((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Location is unavailable in this browser. Use a device with location services enabled.'))
+        return
+      }
+      navigator.geolocation.getCurrentPosition(
+        (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy }),
+        (reason) => reject(new Error(reason.code === reason.PERMISSION_DENIED
+          ? 'Allow location access for this site to start a classroom check-in.'
+          : reason.code === reason.TIMEOUT
+            ? 'Location took too long. Move near a window or enable precise location, then try again.'
+            : 'Your device location could not be read. Check location services and try again.')),
+        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+      )
+    })
+  }
+
   async function generateQr() {
     if (!assignment) return
     setQrBusy(true)
     setQrError('')
     try {
-      const result = await createAttendanceCheckinQr({ classSubjectId: assignment.id, sessionDate })
+      const location = facultyLocation ?? await requestFacultyLocation()
+      if (location.accuracy > 150) throw new Error('Your location reading is too imprecise. Enable precise location and try again from the classroom.')
+      setFacultyLocation(location)
+      const result = await createAttendanceCheckinQr({ classSubjectId: assignment.id, sessionDate, ...location })
       const url = new URL('/attendance/check-in', window.location.origin)
       url.searchParams.set('token', result.token)
       setQrUrl(url.toString())
       setQrExpiresAt(result.expiresAt)
+      setQrNow(Date.now())
     } catch (reason) {
       setQrError(reason instanceof Error ? reason.message : 'The check-in QR could not be created.')
     } finally {
@@ -103,6 +135,21 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
       setNotice('Attendance saved to the department record.')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Attendance could not be saved.')
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function reviewSubmission(submissionId: string, decision: 'approve' | 'reject') {
+    setBusyId(`submission-${submissionId}`)
+    setNotice('')
+    setError('')
+    try {
+      await reviewAttendanceSubmission({ submissionId, decision })
+      await mutate()
+      setNotice(decision === 'approve' ? 'Selfie verified; the student is marked present.' : 'Selfie rejected. No attendance was recorded from this submission.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The selfie review could not be saved.')
     } finally {
       setBusyId('')
     }
@@ -148,18 +195,20 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
       </div>}
       {assignment && <FacultyAttendanceCamera classSubjectId={assignment.id} sessionDate={sessionDate} captures={assignment.captures} onSaved={() => void mutate()} />}
       {assignment && <section className={styles.qrCard} aria-labelledby="attendance-qr-title">
-        <div className={styles.qrHeading}><span className={styles.qrIcon}><QrCode aria-hidden="true" /></span><div><p className={styles.kicker}>STUDENT SELF CHECK-IN</p><h3 id="attendance-qr-title">Class check-in QR</h3><p>Students scan this code with their phone camera, sign in, and confirm their own check-in. The code expires after 2 minutes.</p></div></div>
-        <button className={styles.qrButton} type="button" onClick={() => void generateQr()} disabled={qrBusy}>{qrBusy ? 'Creating check-in code…' : qrUrl ? 'Refresh 2-minute QR code' : 'Create 2-minute QR code'}</button>
+        <div className={styles.qrHeading}><span className={styles.qrIcon}><QrCode aria-hidden="true" /></span><div><p className={styles.kicker}>STUDENT SELF CHECK-IN</p><h3 id="attendance-qr-title">Start attendance and show QR</h3><p>Allow location while you are in the classroom. Students scan the randomized code, share their location, and submit a selfie for your manual review. Each code expires after two minutes.</p></div></div>
+        <button className={styles.qrButton} type="button" onClick={() => void generateQr()} disabled={qrBusy}>{qrBusy ? 'Starting attendance…' : qrExpiresAt && qrExpiresAt > qrNow ? 'Refresh 2-minute QR code' : qrUrl ? 'Start a new 2-minute QR code' : 'Start attendance'}</button>
         {qrError && <p className={styles.cameraError} role="alert">{qrError}</p>}
-        {qrImage && <div className={styles.qrResult}><img src={qrImage} alt="QR code for this class attendance check-in" /><p>Valid until {qrExpiresAt ? new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}. Students must be signed in and actively enrolled.</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>}
+        {qrImage && qrExpiresAt && qrExpiresAt > qrNow && <div className={styles.qrResult}><img src={qrImage} alt="Randomized QR code for this class attendance check-in" /><p>Valid until {new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. Expires in {Math.ceil((qrExpiresAt - qrNow) / 1000)} seconds. Location is checked against the instructor&apos;s starting point (150 m classroom radius).</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>}
+        {qrUrl && qrExpiresAt && qrExpiresAt <= qrNow && <p className={styles.cameraMessage} role="status">This QR expired. Start attendance again to display a fresh code.</p>}
       </section>}
       {loadError && <p className={styles.error} role="alert">Attendance data could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      {isLoading ? <p className={styles.empty} role="status">Loading assigned classes…</p> : !data?.assignments.length ? <div className={styles.empty}><Users aria-hidden="true" /><p>No assigned class subjects are available yet. Ask your HOD to add your profile and class allocation.</p></div> : !assignment?.students.length ? <div className={styles.empty}><Users aria-hidden="true" /><p>No active students are enrolled in this class yet.</p></div> : filteredStudents.length ? <div className={styles.tableWrap}><table><caption className="sr-only">Staff review of attendance for the selected class</caption><thead><tr><th scope="col">Student</th><th scope="col">Current status</th><th scope="col">Review decision</th><th scope="col">Action</th></tr></thead><tbody>{filteredStudents.map((student) => {
+      {isLoading ? <p className={styles.empty} role="status">Loading assigned classes…</p> : !data?.assignments.length ? <div className={styles.empty}><Users aria-hidden="true" /><p>No assigned class subjects are available yet. Ask your HOD to add your profile and class allocation.</p></div> : !assignment?.students.length ? <div className={styles.empty}><Users aria-hidden="true" /><p>No active students are enrolled in this class yet.</p></div> : filteredStudents.length ? <div className={styles.tableWrap}><table><caption className="sr-only">Staff review of attendance for the selected class</caption><thead><tr><th scope="col">Student</th><th scope="col">Current status</th><th scope="col">Selfie &amp; location</th><th scope="col">Review decision</th><th scope="col">Action</th></tr></thead><tbody>{filteredStudents.map((student) => {
         const status = drafts[student.id] ?? student.status ?? ''
         const changed = Boolean(status) && status !== (student.status ?? '')
-        return <tr key={student.id}><td><strong>{student.name}</strong><small>{student.studentNumber || 'Student ID not set'}</small></td><td>{student.status ? <span className={`${styles.status} ${styles[student.status] ?? ''}`}>{student.status}</span> : <span className={styles.unmarkedStatus}>Needs review</span>}</td><td><label className="sr-only" htmlFor={`attendance-${student.id}`}>Attendance status for {student.name}</label><select id={`attendance-${student.id}`} value={status} onChange={(event) => setDrafts((current) => ({ ...current, [student.id]: event.target.value as AttendanceStatus }))}><option value="">Select a status</option><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></td><td><button className={styles.saveButton} type="button" disabled={!changed || busyId === student.id} onClick={() => void saveStatus(student.id, student.status)}>{busyId === student.id ? 'Saving…' : changed ? 'Save review' : student.status ? 'Saved' : 'Choose status'}</button></td></tr>
+        const submissionBusy = Boolean(student.submissionId && busyId === `submission-${student.submissionId}`)
+        return <tr key={student.id}><td><strong>{student.name}</strong><small>{student.studentNumber || 'Student ID not set'}</small></td><td>{student.status ? <span className={`${styles.status} ${styles[student.status] ?? ''}`}>{student.status}</span> : <span className={styles.unmarkedStatus}>{student.submissionStatus === 'pending' ? 'Awaiting selfie review' : 'Needs review'}</span>}</td><td>{student.submissionId ? <div className={styles.studentSubmission}><img src={`/api/erp/attendance-submission-photo?id=${encodeURIComponent(student.submissionId)}`} alt={`Selfie submitted by ${student.name} for attendance review`} /><span><strong>{student.submissionStatus === 'pending' ? 'Pending review' : student.submissionStatus}</strong><small>{student.distanceM} m from class · GPS ±{student.locationAccuracyM} m</small>{student.submittedAt && <small>Submitted {new Date(student.submittedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small>}</span></div> : <span className={styles.captureMatchEmpty}>No selfie submitted</span>}</td><td><label className="sr-only" htmlFor={`attendance-${student.id}`}>Attendance status for {student.name}</label><select id={`attendance-${student.id}`} value={status} onChange={(event) => setDrafts((current) => ({ ...current, [student.id]: event.target.value as AttendanceStatus }))}><option value="">Select a status</option><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option><option value="excused">Excused</option></select></td><td><div className={styles.reviewActions}>{student.submissionId && student.submissionStatus === 'pending' && <><button className={styles.saveButton} type="button" disabled={submissionBusy || busyId === student.id} onClick={() => void reviewSubmission(student.submissionId!, 'approve')}>{submissionBusy ? 'Saving…' : 'Approve & mark present'}</button><button className={styles.rejectButton} type="button" disabled={submissionBusy || busyId === student.id} onClick={() => void reviewSubmission(student.submissionId!, 'reject')}>Reject selfie</button></>}<button className={styles.saveButton} type="button" disabled={!changed || busyId === student.id || submissionBusy} onClick={() => void saveStatus(student.id, student.status)}>{busyId === student.id ? 'Saving…' : changed ? 'Save status' : student.status ? 'Saved' : 'Choose status'}</button></div></td></tr>
       })}</tbody></table></div> : <div className={styles.empty}><ClipboardCheck aria-hidden="true" /><p>No students match this review filter. Try another status or search term.</p></div>}
     </section>
   </section>

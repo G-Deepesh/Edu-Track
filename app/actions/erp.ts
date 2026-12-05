@@ -13,6 +13,7 @@ import {
   erpAnnouncements,
   erpAttendanceRecords,
   erpAttendanceSessions,
+  erpAttendanceSubmissions,
   erpClassSubjects,
   erpClasses,
   erpEnrollments,
@@ -477,8 +478,9 @@ export async function markAttendance(input: { classSubjectId: string; studentId:
 }
 
 const QR_ATTENDANCE_TTL_MS = 2 * 60 * 1000
+const ATTENDANCE_GEOFENCE_RADIUS_M = 150
 
-type AttendanceQrPayload = { classSubjectId: string; sessionDate: string; expiresAt: number }
+type AttendanceQrPayload = { classSubjectId: string; sessionDate: string; expiresAt: number; nonce: string }
 
 function attendanceQrSecret() {
   const secret = process.env.BETTER_AUTH_SECRET
@@ -490,11 +492,23 @@ function signAttendanceQr(encodedPayload: string) {
   return createHmac('sha256', attendanceQrSecret()).update(encodedPayload).digest()
 }
 
-export async function createAttendanceCheckinQr(input: { classSubjectId: string; sessionDate: string }) {
+function distanceInMeters(first: { latitude: number; longitude: number }, second: { latitude: number; longitude: number }) {
+  const radians = (degrees: number) => degrees * Math.PI / 180
+  const latitudeDelta = radians(second.latitude - first.latitude)
+  const longitudeDelta = radians(second.longitude - first.longitude)
+  const a = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(radians(first.latitude)) * Math.cos(radians(second.latitude)) * Math.sin(longitudeDelta / 2) ** 2
+  return Math.round(6_371_000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)))
+}
+
+export async function createAttendanceCheckinQr(input: { classSubjectId: string; sessionDate: string; latitude: number; longitude: number; accuracy: number }) {
   const { user, membership, role } = await requireRole('faculty', 'class_teacher', 'hod')
   const parsedDate = new Date(`${input.sessionDate}T00:00:00.000Z`)
   if (!/^[0-9a-f-]{36}$/i.test(input.classSubjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(input.sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.sessionDate) {
     throw new Error('Choose a valid class and attendance date.')
+  }
+  if (!Number.isFinite(input.latitude) || input.latitude < -90 || input.latitude > 90 || !Number.isFinite(input.longitude) || input.longitude < -180 || input.longitude > 180 || !Number.isFinite(input.accuracy) || input.accuracy < 0 || input.accuracy > 150) {
+    throw new Error('Your location reading is too imprecise to start attendance. Enable precise location and try again.')
   }
 
   const [assignment] = await db.select({ id: erpClassSubjects.id, departmentId: erpClasses.departmentId, classTeacherId: erpClasses.classTeacherId, facultyId: erpClassSubjects.facultyId })
@@ -505,23 +519,40 @@ export async function createAttendanceCheckinQr(input: { classSubjectId: string;
   )
   if (!canManage) throw new Error('You are not assigned to this class subject.')
 
-  await db.insert(erpAttendanceSessions).values({ classSubjectId: assignment.id, sessionDate: input.sessionDate, takenBy: user.id })
-    .onConflictDoNothing({ target: [erpAttendanceSessions.classSubjectId, erpAttendanceSessions.sessionDate] })
-  const [session] = await db.select({ id: erpAttendanceSessions.id, status: erpAttendanceSessions.status })
+  await db.insert(erpAttendanceSessions).values({
+    classSubjectId: assignment.id,
+    sessionDate: input.sessionDate,
+    takenBy: user.id,
+    locationLat: input.latitude,
+    locationLon: input.longitude,
+    locationAccuracyM: Math.ceil(input.accuracy),
+    geofenceRadiusMeters: ATTENDANCE_GEOFENCE_RADIUS_M,
+  }).onConflictDoNothing({ target: [erpAttendanceSessions.classSubjectId, erpAttendanceSessions.sessionDate] })
+  const [session] = await db.select({ id: erpAttendanceSessions.id, status: erpAttendanceSessions.status, locationLat: erpAttendanceSessions.locationLat })
     .from(erpAttendanceSessions)
     .where(and(eq(erpAttendanceSessions.classSubjectId, assignment.id), eq(erpAttendanceSessions.sessionDate, input.sessionDate)))
     .limit(1)
   if (!session || session.status !== 'open') throw new Error('This attendance session is no longer open for check-in.')
+  if (session.locationLat === null) {
+    await db.update(erpAttendanceSessions).set({
+      locationLat: input.latitude,
+      locationLon: input.longitude,
+      locationAccuracyM: Math.ceil(input.accuracy),
+      geofenceRadiusMeters: ATTENDANCE_GEOFENCE_RADIUS_M,
+    }).where(eq(erpAttendanceSessions.id, session.id))
+  }
 
-  const payload: AttendanceQrPayload = { classSubjectId: assignment.id, sessionDate: input.sessionDate, expiresAt: Date.now() + QR_ATTENDANCE_TTL_MS }
+  const payload: AttendanceQrPayload = { classSubjectId: assignment.id, sessionDate: input.sessionDate, expiresAt: Date.now() + QR_ATTENDANCE_TTL_MS, nonce: randomUUID() }
   const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
   const signature = signAttendanceQr(encodedPayload).toString('base64url')
   return { token: `${encodedPayload}.${signature}`, expiresAt: payload.expiresAt }
 }
 
-export async function checkInWithAttendanceQr(token: string) {
+export async function checkInWithAttendanceQr(formData: FormData) {
   const { user, membership } = await requireRole('student')
   if (!membership.departmentId) throw new Error('Your student account is not linked to a department.')
+  if (formData.get('consent') !== 'true') throw new Error('Confirm the photo and location notice before submitting your check-in.')
+  const token = formData.get('token')
   if (typeof token !== 'string' || token.length > 1200) throw new Error('This check-in QR code is invalid.')
   const [encodedPayload, encodedSignature, extra] = token.split('.')
   if (!encodedPayload || !encodedSignature || extra !== undefined || !/^[A-Za-z0-9_-]+$/.test(encodedPayload) || !/^[A-Za-z0-9_-]+$/.test(encodedSignature)) {
@@ -533,20 +564,35 @@ export async function checkInWithAttendanceQr(token: string) {
   try {
     providedSignature = Buffer.from(encodedSignature, 'base64url')
     const expectedSignature = signAttendanceQr(encodedPayload)
-    if (providedSignature.length !== expectedSignature.length || !timingSafeEqual(providedSignature, expectedSignature)) {
-      throw new Error('invalid signature')
-    }
+    if (providedSignature.length !== expectedSignature.length || !timingSafeEqual(providedSignature, expectedSignature)) throw new Error('invalid signature')
     payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as AttendanceQrPayload
   } catch {
     throw new Error('This check-in QR code is invalid.')
   }
 
   const parsedDate = new Date(`${payload.sessionDate}T00:00:00.000Z`)
-  if (!/^[0-9a-f-]{36}$/i.test(payload.classSubjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(payload.sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== payload.sessionDate || !Number.isSafeInteger(payload.expiresAt) || payload.expiresAt <= Date.now()) {
+  if (!/^[0-9a-f-]{36}$/i.test(payload.classSubjectId) || !/^\d{4}-\d{2}-\d{2}$/.test(payload.sessionDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== payload.sessionDate || !Number.isSafeInteger(payload.expiresAt) || payload.expiresAt <= Date.now() || typeof payload.nonce !== 'string') {
     throw new Error('This check-in QR code has expired. Ask your instructor for a new one.')
   }
 
-  const [eligibleSession] = await db.select({ id: erpAttendanceSessions.id })
+  const latitude = Number(formData.get('latitude'))
+  const longitude = Number(formData.get('longitude'))
+  const accuracy = Number(formData.get('accuracy'))
+  const file = formData.get('file')
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180 || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 150) {
+    throw new Error('Your location could not be verified accurately. Enable precise location and try again near the classroom.')
+  }
+  if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 1_500_000) {
+    throw new Error('Take a clear selfie smaller than 1.5 MB in JPEG, PNG, or WebP format.')
+  }
+
+  const [eligibleSession] = await db.select({
+    id: erpAttendanceSessions.id,
+    locationLat: erpAttendanceSessions.locationLat,
+    locationLon: erpAttendanceSessions.locationLon,
+    locationAccuracyM: erpAttendanceSessions.locationAccuracyM,
+    geofenceRadiusMeters: erpAttendanceSessions.geofenceRadiusMeters,
+  })
     .from(erpAttendanceSessions)
     .innerJoin(erpClassSubjects, eq(erpAttendanceSessions.classSubjectId, erpClassSubjects.id))
     .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
@@ -555,22 +601,93 @@ export async function checkInWithAttendanceQr(token: string) {
       eq(erpAttendanceSessions.classSubjectId, payload.classSubjectId),
       eq(erpAttendanceSessions.sessionDate, payload.sessionDate),
       eq(erpAttendanceSessions.status, 'open'),
-      eq(erpClasses.departmentId, membership.departmentId!),
+      eq(erpClasses.departmentId, membership.departmentId),
     )).limit(1)
   if (!eligibleSession) throw new Error('You are not enrolled in this active class session.')
+  if (eligibleSession.locationLat === null || eligibleSession.locationLon === null) throw new Error('The instructor has not enabled location verification for this session.')
 
-  const [inserted] = await db.insert(erpAttendanceRecords).values({
-    sessionId: eligibleSession.id,
-    studentId: user.id,
-    markedBy: user.id,
-    status: 'present',
-    note: 'Student QR self check-in',
-  }).onConflictDoNothing({ target: [erpAttendanceRecords.sessionId, erpAttendanceRecords.studentId] }).returning({ id: erpAttendanceRecords.id })
+  const [existing] = await db.select({ status: erpAttendanceSubmissions.status }).from(erpAttendanceSubmissions)
+    .where(and(eq(erpAttendanceSubmissions.sessionId, eligibleSession.id), eq(erpAttendanceSubmissions.studentId, user.id))).limit(1)
+  if (existing) return { status: existing.status as 'pending' | 'approved' | 'rejected' }
 
-  if (inserted) return { status: 'present' as const }
-  const [existing] = await db.select({ status: erpAttendanceRecords.status }).from(erpAttendanceRecords)
-    .where(and(eq(erpAttendanceRecords.sessionId, eligibleSession.id), eq(erpAttendanceRecords.studentId, user.id))).limit(1)
-  return { status: existing?.status === 'present' ? 'already-present' as const : 'already-recorded' as const }
+  const distanceM = distanceInMeters(
+    { latitude, longitude },
+    { latitude: eligibleSession.locationLat, longitude: eligibleSession.locationLon },
+  )
+  const gpsToleranceM = Math.min(50, Math.ceil(accuracy) + (eligibleSession.locationAccuracyM ?? 0))
+  if (distanceM > eligibleSession.geofenceRadiusMeters + gpsToleranceM) {
+    throw new Error(`Your reported location is about ${distanceM} m from the instructor's starting point, outside the ${eligibleSession.geofenceRadiusMeters} m classroom check-in area.`)
+  }
+
+  const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const path = `attendance-submissions/${eligibleSession.id}/${encodeURIComponent(user.id)}/${randomUUID()}.${extension}`
+  const blob = await put(path, file, { access: 'private', addRandomSuffix: false, contentType: file.type })
+  try {
+    const [inserted] = await db.insert(erpAttendanceSubmissions).values({
+      sessionId: eligibleSession.id,
+      studentId: user.id,
+      photoPath: blob.pathname,
+      distanceM,
+      locationAccuracyM: Math.ceil(accuracy),
+    }).onConflictDoNothing({ target: [erpAttendanceSubmissions.sessionId, erpAttendanceSubmissions.studentId] }).returning({ id: erpAttendanceSubmissions.id })
+    if (inserted) return { status: 'pending' as const }
+    await del(blob.url)
+    const [duplicate] = await db.select({ status: erpAttendanceSubmissions.status }).from(erpAttendanceSubmissions)
+      .where(and(eq(erpAttendanceSubmissions.sessionId, eligibleSession.id), eq(erpAttendanceSubmissions.studentId, user.id))).limit(1)
+    return { status: (duplicate?.status ?? 'pending') as 'pending' | 'approved' | 'rejected' }
+  } catch (error) {
+    await del(blob.url).catch(() => undefined)
+    throw error
+  }
+}
+
+export async function reviewAttendanceSubmission(input: { submissionId: string; decision: 'approve' | 'reject' }) {
+  const { user, membership, role } = await requireRole('faculty', 'class_teacher', 'hod')
+  if (!/^[0-9a-f-]{36}$/i.test(input.submissionId) || !['approve', 'reject'].includes(input.decision)) throw new Error('Choose a valid submission and review decision.')
+
+  const [submission] = await db.select({
+    id: erpAttendanceSubmissions.id,
+    sessionId: erpAttendanceSessions.id,
+    studentId: erpAttendanceSubmissions.studentId,
+    classSubjectId: erpAttendanceSessions.classSubjectId,
+    sessionDate: erpAttendanceSessions.sessionDate,
+    departmentId: erpClasses.departmentId,
+    facultyId: erpClassSubjects.facultyId,
+    classTeacherId: erpClasses.classTeacherId,
+    status: erpAttendanceSubmissions.status,
+  }).from(erpAttendanceSubmissions)
+    .innerJoin(erpAttendanceSessions, eq(erpAttendanceSubmissions.sessionId, erpAttendanceSessions.id))
+    .innerJoin(erpClassSubjects, eq(erpAttendanceSessions.classSubjectId, erpClassSubjects.id))
+    .innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id))
+    .where(eq(erpAttendanceSubmissions.id, input.submissionId)).limit(1)
+  const canReview = submission && submission.departmentId === membership.departmentId && (
+    role === 'hod' || (role === 'faculty' && submission.facultyId === user.id) || (role === 'class_teacher' && submission.classTeacherId === user.id)
+  )
+  if (!canReview) throw new Error('You are not assigned to review this class submission.')
+  if (submission.status !== 'pending') throw new Error('This selfie has already been reviewed.')
+
+  await db.transaction(async (transaction) => {
+    const [updated] = await transaction.update(erpAttendanceSubmissions).set({
+      status: input.decision === 'approve' ? 'approved' : 'rejected',
+      reviewedBy: user.id,
+      reviewedAt: new Date(),
+    }).where(and(eq(erpAttendanceSubmissions.id, submission.id), eq(erpAttendanceSubmissions.status, 'pending'))).returning({ id: erpAttendanceSubmissions.id })
+    if (!updated) throw new Error('This selfie has already been reviewed.')
+
+    if (input.decision === 'approve') {
+      await transaction.insert(erpAttendanceRecords).values({
+        sessionId: submission.sessionId,
+        studentId: submission.studentId,
+        markedBy: user.id,
+        status: 'present',
+        note: 'QR selfie manually verified by faculty',
+      }).onConflictDoUpdate({
+        target: [erpAttendanceRecords.sessionId, erpAttendanceRecords.studentId],
+        set: { markedBy: user.id, status: 'present', note: 'QR selfie manually verified by faculty', markedAt: new Date() },
+      })
+    }
+  })
+  return { status: input.decision === 'approve' ? 'approved' as const : 'rejected' as const }
 }
 
 export async function getInitialHodSetupStatus() {
@@ -683,10 +800,22 @@ export async function getAttendanceConsoleData(sessionDate: string) {
     .from(erpClassSubjects).innerJoin(erpClasses, eq(erpClassSubjects.classId, erpClasses.id)).innerJoin(erpSubjects, eq(erpClassSubjects.subjectId, erpSubjects.id))
     .where(and(eq(erpClasses.departmentId, membership.departmentId!), role === 'faculty' ? eq(erpClassSubjects.facultyId, user.id) : role === 'class_teacher' ? eq(erpClasses.classTeacherId, user.id) : sql`true`))
   const assignments = await Promise.all(baseAssignments.map(async (assignment) => {
-    const students = await db.select({ id: erpEnrollments.studentId, name: authUsers.name, studentNumber: erpMemberships.studentNumber, status: erpAttendanceRecords.status, note: erpAttendanceRecords.note })
+    const students = await db.select({
+      id: erpEnrollments.studentId,
+      name: authUsers.name,
+      studentNumber: erpMemberships.studentNumber,
+      status: erpAttendanceRecords.status,
+      note: erpAttendanceRecords.note,
+      submissionId: erpAttendanceSubmissions.id,
+      submissionStatus: erpAttendanceSubmissions.status,
+      distanceM: erpAttendanceSubmissions.distanceM,
+      locationAccuracyM: erpAttendanceSubmissions.locationAccuracyM,
+      submittedAt: erpAttendanceSubmissions.submittedAt,
+    })
       .from(erpEnrollments).innerJoin(erpMemberships, eq(erpEnrollments.studentId, erpMemberships.userId)).innerJoin(authUsers, eq(erpEnrollments.studentId, authUsers.id))
       .leftJoin(erpAttendanceSessions, and(eq(erpAttendanceSessions.classSubjectId, assignment.id), eq(erpAttendanceSessions.sessionDate, sessionDate)))
       .leftJoin(erpAttendanceRecords, and(eq(erpAttendanceRecords.sessionId, erpAttendanceSessions.id), eq(erpAttendanceRecords.studentId, erpEnrollments.studentId)))
+      .leftJoin(erpAttendanceSubmissions, and(eq(erpAttendanceSubmissions.sessionId, erpAttendanceSessions.id), eq(erpAttendanceSubmissions.studentId, erpEnrollments.studentId)))
       .where(and(eq(erpEnrollments.classId, assignment.classId), eq(erpEnrollments.status, 'active'), eq(erpMemberships.status, 'active')))
       .orderBy(authUsers.name)
     const { blobs } = await list({ prefix: `attendance/${assignment.id}/${sessionDate}/` })

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, integer, smallint, time, date, unique, boolean } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, uuid, integer, smallint, time, date, unique, boolean, real } from 'drizzle-orm/pg-core'
 
 export const authUsers = pgTable('user', {
   id: text('id').primaryKey(),
@@ -98,7 +98,7 @@ export const erpClassSubjects = pgTable('erp_class_subjects', {
   subjectId: uuid('subject_id').notNull().references(() => erpSubjects.id, { onDelete: 'cascade' }),
   facultyId: text('faculty_id').references(() => authUsers.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [unique('erp_class_subjects_class_subject_unique').on(table.classId, table.subjectId)])
 
 export const erpEnrollments = pgTable('erp_enrollments', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -106,7 +106,7 @@ export const erpEnrollments = pgTable('erp_enrollments', {
   studentId: text('student_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }),
   status: text('status').notNull().default('active'),
   enrolledAt: timestamp('enrolled_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [unique('erp_enrollments_class_student_unique').on(table.classId, table.studentId)])
 
 export const erpTimetableEntries = pgTable('erp_timetable_entries', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -124,8 +124,12 @@ export const erpAttendanceSessions = pgTable('erp_attendance_sessions', {
   sessionDate: date('session_date').notNull(),
   takenBy: text('taken_by').notNull().references(() => authUsers.id, { onDelete: 'restrict' }),
   status: text('status').notNull().default('open'),
+  locationLat: real('location_lat'),
+  locationLon: real('location_lon'),
+  locationAccuracyM: integer('location_accuracy_m'),
+  geofenceRadiusMeters: integer('geofence_radius_m').notNull().default(150),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [unique('erp_attendance_sessions_class_date_unique').on(table.classSubjectId, table.sessionDate)])
 
 export const erpAttendanceRecords = pgTable('erp_attendance_records', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -135,7 +139,22 @@ export const erpAttendanceRecords = pgTable('erp_attendance_records', {
   status: text('status').notNull(),
   note: text('note').notNull().default(''),
   markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
-})
+}, (table) => [unique('erp_attendance_records_session_student_unique').on(table.sessionId, table.studentId)])
+
+export const erpAttendanceSubmissions = pgTable('erp_attendance_submissions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  sessionId: uuid('session_id').notNull(),
+  studentId: text('student_id').notNull(),
+  photoPath: text('photo_path').notNull(),
+  distanceM: integer('distance_m').notNull(),
+  locationAccuracyM: integer('location_accuracy_m').notNull(),
+  status: text('status').notNull().default('pending'),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique('erp_attendance_submissions_session_student_unique').on(table.sessionId, table.studentId),
+])
 
 export const erpFacultyTimeEntries = pgTable('erp_faculty_time_entries', {
   id: uuid('id').defaultRandom().primaryKey(),
