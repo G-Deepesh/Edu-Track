@@ -279,3 +279,15 @@ CREATE TABLE IF NOT EXISTS erp_faculty_time_entries (
   CONSTRAINT erp_faculty_time_entries_user_date_unique UNIQUE (user_id, work_date),
   CONSTRAINT erp_faculty_time_entries_checkout_after_checkin CHECK (check_out_at IS NULL OR (check_in_at IS NOT NULL AND check_out_at >= check_in_at))
 );
+
+CREATE TABLE IF NOT EXISTS erp_academic_notes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  department_id uuid NOT NULL REFERENCES erp_departments(id) ON DELETE CASCADE,
+  class_subject_id uuid REFERENCES erp_class_subjects(id) ON DELETE SET NULL,
+  author_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  title text NOT NULL,
+  body text NOT NULL,
+  visibility text NOT NULL DEFAULT 'class',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
