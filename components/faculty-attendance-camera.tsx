@@ -42,6 +42,14 @@ export default function FacultyAttendanceCamera({
     streamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
+  useEffect(() => {
+    if (!active) return
+    const timer = window.setInterval(() => {
+      void captureFrame()
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [active, classSubjectId, sessionDate, captures.length])
+
   async function startCamera() {
     setError('')
     setMessage('Requesting camera permission…')
@@ -52,13 +60,13 @@ export default function FacultyAttendanceCamera({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { exact: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       })
       streamRef.current = stream
       setActive(true)
       setCameraReady(false)
-      setMessage('Camera is live. Take a photo when you are ready; it will be saved privately for this class and date.')
+      setMessage('Front camera is live. Review images are saved privately for this class and date every three seconds; you can also capture one now.')
     } catch (reason) {
       const name = reason instanceof DOMException ? reason.name : ''
       setError(name === 'NotAllowedError'
