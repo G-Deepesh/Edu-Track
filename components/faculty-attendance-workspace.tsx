@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import QRCode from 'qrcode'
 import {
   BarChart3,
   CalendarDays,
@@ -65,10 +66,25 @@ export default function FacultyAttendanceWorkspace({
   const [sessionDate, setSessionDate] = useState('')
   const [summary, setSummary] = useState<SessionSummary | null>(null)
   const [notice, setNotice] = useState('')
+  const [previewQrImage, setPreviewQrImage] = useState('')
   const imageUrls = useRef<string[]>([])
   const classInfo = assignedClasses.find((item) => item.id === selectedClassId) ?? assignedClasses[0]
 
   useEffect(() => () => imageUrls.current.forEach((url) => URL.revokeObjectURL(url)), [])
+
+  useEffect(() => {
+    let cancelled = false
+    void QRCode.toDataURL('EduTrack attendance preview. Demo only; this QR does not check students in.', {
+      width: 240,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+    }).then((image) => {
+      if (!cancelled) setPreviewQrImage(image)
+    }).catch(() => {
+      if (!cancelled) setPreviewQrImage('')
+    })
+    return () => { cancelled = true }
+  }, [])
 
   const presentCount = roster.filter((student) => student.mark === 'present').length
   const absentCount = roster.filter((student) => student.mark === 'absent').length
@@ -177,6 +193,20 @@ export default function FacultyAttendanceWorkspace({
         <TriangleAlert aria-hidden="true" />
         <p><strong>Demo data only.</strong> This preview does not access student records or send photos for matching. The consent-based face matcher is available in the live Attendance workspace after signing in with an active faculty, class-teacher, or HOD account. Treat matches as suggestions and verify every identity manually. <a href="/sign-in">Sign in to continue</a></p>
       </div>
+
+      {activeSection === 'Attendance' && <section className={`${styles.card} ${styles.previewQrCard}`} aria-labelledby="preview-qr-title">
+        <div className={styles.previewQrCopy}>
+          <p className={styles.sectionKicker}>STUDENT SELF CHECK-IN · PREVIEW</p>
+          <h2 id="preview-qr-title">QR check-in preview</h2>
+          <p>See how a student-facing attendance QR appears during a class session.</p>
+          <p className={styles.previewQrNotice} role="note">Demo only. This sample code does not create an attendance session or check students in. Sign in with an active faculty account to generate a secure, expiring QR.</p>
+          <a className={styles.secondaryButton} href="/sign-in">Sign in for live attendance</a>
+        </div>
+        <div className={styles.previewQrVisual}>
+          {previewQrImage ? <img src={previewQrImage} alt="Demo QR code preview; scanning it will not check in a student" /> : <span role="status">Preparing QR preview…</span>}
+          <small>DEMO CODE · NOT ACTIVE</small>
+        </div>
+      </section>}
 
       <nav className={styles.sectionTabs} aria-label="Faculty attendance sections">
         {sections.map((section) => (
