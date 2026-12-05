@@ -585,6 +585,13 @@ export async function checkInWithAttendanceQr(formData: FormData) {
   if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size < 1 || file.size > 1_500_000) {
     throw new Error('Take a clear selfie smaller than 1.5 MB in JPEG, PNG, or WebP format.')
   }
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  const isJpeg = file.type === 'image/jpeg' && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff
+  const isPng = file.type === 'image/png' && header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47 && header[4] === 0x0d && header[5] === 0x0a && header[6] === 0x1a && header[7] === 0x0a
+  const isWebp = file.type === 'image/webp' && String.fromCharCode(...header.slice(0, 4)) === 'RIFF' && String.fromCharCode(...header.slice(8, 12)) === 'WEBP'
+  if (!isJpeg && !isPng && !isWebp) {
+    throw new Error('The uploaded file does not match a supported image format.')
+  }
 
   const [eligibleSession] = await db.select({
     id: erpAttendanceSessions.id,
