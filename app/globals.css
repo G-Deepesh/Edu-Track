@@ -28,7 +28,7 @@
 .profile-account-name { margin:8px 0 0; color:#403722; font-size:13px; font-weight:750; }
 .profile-account-role { margin:4px 0 14px; color:#887653; font-size:11px; }
 .profile-signout-button { width:100%; padding:9px 11px; border:1px solid rgba(168,73,80,.2); border-radius:9px; background:rgba(168,73,80,.08); color:#8d3841; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
-.erp-live-summary { display:flex; flex-direction:column; gap:18px; margin:0 0 24px; padding:22px; border:1px solid rgba(96,76,43,.14); border-radius:20px; background:rgba(255,255,255,.74); color:#403722; }
+.erp-live-summary { display:flex; flex-direction:column; gap:18px; width:min(calc(100% - 40px), 1280px); margin:0 auto 24px; padding:22px; border:1px solid rgba(96,76,43,.14); border-radius:20px; background:rgba(255,255,255,.74); color:#403722; }
 .erp-live-heading { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
 .erp-live-heading .eyebrow { margin:0 0 7px; color:#9a8155; font-size:9px; font-weight:800; letter-spacing:.14em; }
 .erp-live-heading h2 { margin:0; font-size:20px; letter-spacing:-.03em; }
