@@ -293,7 +293,7 @@ export async function getAcademicWorkspace() {
         )
       : and(eq(erpAcademicNotes.departmentId, departmentId), or(eq(erpAcademicNotes.authorId, user.id), eq(erpAcademicNotes.visibility, 'department')))
     : eq(erpAcademicNotes.authorId, user.id)
-  const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, createdAt: erpAcademicNotes.createdAt })
+  const notes = await db.select({ id: erpAcademicNotes.id, title: erpAcademicNotes.title, body: erpAcademicNotes.body, visibility: erpAcademicNotes.visibility, classSubjectId: erpAcademicNotes.classSubjectId, createdAt: erpAcademicNotes.createdAt })
     .from(erpAcademicNotes).where(noteVisibility).orderBy(desc(erpAcademicNotes.updatedAt)).limit(20)
 
   const teachingAssignments = role === 'faculty' && departmentId
