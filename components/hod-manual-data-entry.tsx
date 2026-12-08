@@ -63,7 +63,6 @@ export default function HodManualDataEntry() {
     </div>
 
     <div className={styles.noticeArea} aria-live="polite">
-      {loadError && <p className={styles.error}>Department records could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error}>{error}</p>}
       {notice && <p className={styles.success}>{notice}</p>}
       {isLoading && <p className={styles.helper}>Loading live department records…</p>}

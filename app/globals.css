@@ -2574,3 +2574,47 @@ body {
 .hod-faculty .hod-student-table th:last-child,
 .hod-faculty .hod-student-table td:last-child { padding-right: 16px; }
 @media (max-width: 760px) { .hod-faculty .hod-student-table { min-width: 740px; } .hod-faculty .hod-allocation-table { min-width: 700px; } }
+
+/* Hide sample data watermark banners across dashboards */
+.pulse-demo-note,
+.dash-sample-note {
+  display: none !important;
+}
+
+/* Consistent panel spacing & alignment in Student, Faculty, and Class teacher overview sections */
+.pulse-overview {
+  gap: 20px;
+}
+
+.pulse-overview > .pulse-panel {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.pulse-overview .student-summary-grid,
+.pulse-overview .pulse-metric-grid,
+.pulse-overview .pulse-overview-grid {
+  gap: 20px;
+  align-items: stretch;
+}
+
+/* Uniform panel spacing & alignment in Student, Faculty (.hospital-overview), and Class teacher (.bloodbank-overview) */
+.dash-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dash-overview > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.dash-metric-grid,
+.dash-chart-grid,
+.bloodbank-overview-grid,
+.hospital-overview .dash-feature-grid {
+  gap: 20px !important;
+  align-items: stretch;
+}

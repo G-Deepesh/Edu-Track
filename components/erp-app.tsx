@@ -6,6 +6,7 @@ import PulseOverview from '@/components/pulse-overview'
 import DashboardOverview from '@/components/dashboard-overview'
 import StudentDashboardView from '@/components/student-dashboard-view'
 import FacultyAttendanceWorkspace from '@/components/faculty-attendance-workspace'
+import { FacultyAcademicNotes, FacultyMyClasses, FacultyNotifications, FacultyProfile, FacultyTimetable } from '@/components/faculty-secondary-views'
 import HodStudentManagement from '@/components/hod-student-management'
 import HodFacultyManagement from '@/components/hod-faculty-management'
 import HodClassManagement from '@/components/hod-class-management'
@@ -366,9 +367,9 @@ export default function ERPApp({ initialRole, userName, workspace, previewMode }
             {previewMode && <fieldset className="dashboard-copy-tone">
               <div className="dashboard-copy-tone-options">
                 {([
-                  { id: 'friendly', label: 'Friendly' },
-                  { id: 'modern', label: 'Modern' },
-                  { id: 'professional', label: 'Professional' },
+                  { id: 'friendly', label: 'Minimal' },
+                  { id: 'modern', label: 'Editorial' },
+                  { id: 'professional', label: 'Technical' },
                 ] as const).map((tone) => <label key={tone.id} className={copyTone === tone.id ? 'selected' : ''}>
                   <input type="radio" name="dashboard-copy-tone" value={tone.id} checked={copyTone === tone.id} onChange={() => setCopyTone(tone.id)} />
                   <span>{tone.label}</span>
@@ -725,15 +726,13 @@ function ClassTeacherShortage({ feature, profileTitle, profileName, subfeature }
 function DashboardFeatureView({ profileId, profileTitle, profileName, feature, subfeature, onSelectSubfeature, onDonorNameChange, useLiveData }: { profileId: DashboardProfileId; profileTitle: string; profileName: string; feature: DashboardFeature; subfeature?: DashboardSubfeature; onSelectSubfeature: (label: string) => void; onDonorNameChange: (name: string) => void; useLiveData: boolean }) {
   if (useLiveData && profileId === 'donor' && feature.label === 'My Attendance') return <StudentAttendanceRecords />
   if (profileId === 'donor') return <StudentDashboardView section={feature.label} name={profileName} onNameChange={onDonorNameChange} />
-  if (profileId === 'hod' && feature.label === 'Manual Data Entry') {
-    if (useLiveData) return <HodManualDataEntry />
-    return <section className="pulse-overview dashboard-feature-view" aria-labelledby="hod-entry-preview-title">
-      <header className="pulse-overview-heading"><div><p className="pulse-kicker"><span className="pulse-kicker-dot" />DEPARTMENT ADMINISTRATION</p><h1 id="hod-entry-preview-title">Manual data entry</h1><p className="pulse-intro">Manage department profiles, classes, subject allocations, attendance, and staff time.</p></div></header>
-      <div className="pulse-demo-note" role="note"><span className="pulse-demo-badge">Sign-in required</span> Live record changes are available to authenticated HOD accounts assigned to a department.</div>
-      <section className="pulse-panel" aria-labelledby="hod-entry-signin-title"><div className="pulse-section-heading"><div><p className="pulse-kicker">LIVE DEPARTMENT RECORDS</p><h2 id="hod-entry-signin-title">Sign in to manage records</h2><p>After signing in as an HOD, use the secure forms to link existing accounts, add classes and subjects, assign faculty, enroll students, and record attendance.</p></div></div><a className="pulse-primary-link" href="/sign-in">Sign in to continue</a></section>
-    </section>
-  }
+  if (profileId === 'hod' && feature.label === 'Manual Data Entry') return <HodManualDataEntry />
   if (useLiveData && profileId === 'bloodBank' && feature.label === 'Attendance Monitoring') return <FacultyManualAttendance activeSection="Attendance" onNavigate={() => undefined} showTabs={false} />
+  if (profileId === 'hospital' && feature.label === 'My Classes') return <FacultyMyClasses />
+  if (profileId === 'hospital' && feature.label === 'Timetable') return <FacultyTimetable />
+  if (profileId === 'hospital' && feature.label === 'Academic Notes') return <FacultyAcademicNotes />
+  if (profileId === 'hospital' && feature.label === 'Notifications') return <FacultyNotifications />
+  if (profileId === 'hospital' && feature.label === 'My Profile') return <FacultyProfile profileName={profileName} />
   if (profileId === 'hod' && feature.label === 'Student Management') return <HodStudentManagement />
   if (profileId === 'hod' && feature.label === 'Faculty Management') return <HodFacultyManagement />
   if (profileId === 'hod' && feature.label === 'Class Management') return <HodClassManagement />

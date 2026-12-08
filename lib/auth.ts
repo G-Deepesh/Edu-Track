@@ -1,12 +1,21 @@
 import { betterAuth } from 'better-auth'
-import { pool } from '@/lib/db'
+import { Pool } from 'pg'
+import { pglite, pool } from '@/lib/db'
 
-if (!pool) {
-  throw new Error('DATABASE_URL is required to initialize authentication.')
-}
+const authDatabase =
+  pool ??
+  (Object.assign(Object.create(Pool.prototype), {
+    query: (text: string, params?: unknown[]) => pglite!.query(text, params),
+    connect: async () => ({
+      query: (text: string, params?: unknown[]) => pglite!.query(text, params),
+      release: () => {},
+    }),
+    end: async () => {},
+    on: () => {},
+  }) as Pool)
 
 export const auth = betterAuth({
-  database: pool,
+  database: authDatabase,
   baseURL:
     process.env.BETTER_AUTH_URL ??
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -16,7 +25,7 @@ export const auth = betterAuth({
         : process.env.V0_RUNTIME_URL),
   emailAndPassword: {
     enabled: true,
-    disableSignUp: true,
+    disableSignUp: false,
     autoSignIn: true,
   },
   trustedOrigins: [

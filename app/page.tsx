@@ -12,14 +12,20 @@ export default async function HomePage() {
     return <ERPApp initialRole="hod" userName="Department Admin" workspace={{ role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }} previewMode />
   }
 
-  let [membership] = await db.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
-  if (!membership) {
-    await db.insert(erpMemberships).values({ userId: session.user.id, role: 'student' }).onConflictDoNothing()
-    ;[membership] = await db.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
+  try {
+    let [membership] = await db.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
+    if (!membership) {
+      await db.insert(erpMemberships).values({ userId: session.user.id, role: 'student' }).onConflictDoNothing()
+      ;[membership] = await db.select().from(erpMemberships).where(eq(erpMemberships.userId, session.user.id)).limit(1)
+    }
+
+    if (!membership || membership.status !== 'active') {
+      return <ERPApp initialRole="hod" userName={session.user.name} workspace={{ role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }} previewMode />
+    }
+
+    const workspace = await getAcademicWorkspace()
+    return <ERPApp initialRole={membership.role} userName={session.user.name} workspace={workspace} previewMode={false} />
+  } catch {
+    return <ERPApp initialRole="hod" userName={session.user.name} workspace={{ role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }} previewMode />
   }
-
-  if (!membership || membership.status !== 'active') return <ERPApp initialRole="hod" userName="Department Admin" workspace={{ role: 'hod', classes: [], timetable: [], announcements: [], notes: [] }} previewMode />
-
-  const workspace = await getAcademicWorkspace()
-  return <ERPApp initialRole={membership.role} userName={session.user.name} workspace={workspace} previewMode={false} />
 }

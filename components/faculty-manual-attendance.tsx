@@ -25,6 +25,7 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
   const [qrUrl, setQrUrl] = useState('')
   const [qrImage, setQrImage] = useState('')
   const [qrExpiresAt, setQrExpiresAt] = useState<number | null>(null)
+  const [remainingSeconds, setRemainingSeconds] = useState(0)
   const [qrBusy, setQrBusy] = useState(false)
   const [qrError, setQrError] = useState('')
   const { data, error: loadError, isLoading, mutate } = useSWR(['erp-attendance-console', sessionDate], ([, date]) => getAttendanceConsoleData(date))
@@ -47,6 +48,19 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
       .catch(() => { if (!cancelled) setQrError('The QR code could not be generated. Please try again.') })
     return () => { cancelled = true }
   }, [qrUrl])
+
+  useEffect(() => {
+    if (!qrExpiresAt) {
+      setRemainingSeconds(0)
+      return
+    }
+    const updateTimer = () => {
+      setRemainingSeconds(Math.max(0, Math.ceil((qrExpiresAt - Date.now()) / 1000)))
+    }
+    updateTimer()
+    const timer = window.setInterval(updateTimer, 1000)
+    return () => window.clearInterval(timer)
+  }, [qrExpiresAt])
 
   async function generateQr() {
     if (!assignment) return
@@ -117,7 +131,7 @@ export default function FacultyManualAttendance({ activeSection, onNavigate, sho
         <div className={styles.qrHeading}><span className={styles.qrIcon}><QrCode aria-hidden="true" /></span><div><p className={styles.kicker}>STUDENT SELF CHECK-IN</p><h3 id="attendance-qr-title">Class check-in QR</h3><p>Students scan this code with their phone camera, sign in, and confirm their own check-in. The code expires after 2 minutes.</p></div></div>
         <button className={styles.qrButton} type="button" onClick={() => void generateQr()} disabled={qrBusy}>{qrBusy ? 'Creating check-in code…' : qrUrl ? 'Refresh 2-minute QR code' : 'Create 2-minute QR code'}</button>
         {qrError && <p className={styles.cameraError} role="alert">{qrError}</p>}
-        {qrImage && <div className={styles.qrResult}><img src={qrImage} alt="QR code for this class attendance check-in" /><p>Valid until {qrExpiresAt ? new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}. Students must be signed in and actively enrolled.</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>}
+        {qrImage && <div className={styles.qrResult}>{remainingSeconds > 0 && <img src={qrImage} alt="QR code for this class attendance check-in" />}<p role="timer" aria-live="polite" style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: remainingSeconds <= 0 ? '#dc2626' : 'inherit' }}>{remainingSeconds <= 0 ? 'QR expired (00:00) — click Refresh to generate a new code.' : `Expires in ${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`}</p><p>Valid until {qrExpiresAt ? new Date(qrExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}. Students must be signed in and actively enrolled.</p><a href={qrUrl} target="_blank" rel="noreferrer">Open check-in page</a></div>}
       </section>}
       {loadError && <p className={styles.error} role="alert">Attendance data could not be loaded. Refresh the page and try again.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}

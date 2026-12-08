@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import QRCode from 'qrcode'
 import {
   BarChart3,
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   ClipboardCheck,
   Clock3,
   FileImage,
+  QrCode,
   TriangleAlert,
   Users,
   X,
@@ -65,10 +67,40 @@ export default function FacultyAttendanceWorkspace({
   const [sessionDate, setSessionDate] = useState('')
   const [summary, setSummary] = useState<SessionSummary | null>(null)
   const [notice, setNotice] = useState('')
+  const [qrUrl, setQrUrl] = useState('')
+  const [qrImage, setQrImage] = useState('')
+  const [qrExpiresAt, setQrExpiresAt] = useState<number | null>(null)
+  const [remainingSeconds, setRemainingSeconds] = useState(0)
   const imageUrls = useRef<string[]>([])
   const classInfo = assignedClasses.find((item) => item.id === selectedClassId) ?? assignedClasses[0]
 
   useEffect(() => () => imageUrls.current.forEach((url) => URL.revokeObjectURL(url)), [])
+
+  useEffect(() => {
+    if (!qrUrl) {
+      setQrImage('')
+      return
+    }
+    let cancelled = false
+    void QRCode.toDataURL(qrUrl, { width: 220, margin: 2, errorCorrectionLevel: 'M' })
+      .then((image) => { if (!cancelled) setQrImage(image) })
+      .catch(() => { if (!cancelled) setNotice('The QR code could not be generated. Please try again.') })
+    return () => { cancelled = true }
+  }, [qrUrl])
+
+  useEffect(() => {
+    if (!qrExpiresAt) {
+      setRemainingSeconds(0)
+      return
+    }
+    const updateTimer = () => {
+      const next = Math.max(0, Math.ceil((qrExpiresAt - Date.now()) / 1000))
+      setRemainingSeconds(next)
+    }
+    updateTimer()
+    const timer = window.setInterval(updateTimer, 1000)
+    return () => window.clearInterval(timer)
+  }, [qrExpiresAt])
 
   const presentCount = roster.filter((student) => student.mark === 'present').length
   const absentCount = roster.filter((student) => student.mark === 'absent').length
@@ -108,8 +140,19 @@ export default function FacultyAttendanceWorkspace({
     setRoster((current) => current.map((student) => student.id === studentId ? { ...student, mark } : student))
   }
 
+  const generateSessionQr = () => {
+    const randomToken = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+    const url = new URL('/attendance/check-in', window.location.origin)
+    url.searchParams.set('token', randomToken)
+    setQrUrl(url.toString())
+    setQrExpiresAt(Date.now() + 2 * 60 * 1000)
+  }
+
   const startSession = () => {
     setSessionDate(new Date().toISOString().slice(0, 10))
+    generateSessionQr()
     setPhase('capture')
     setNotice('')
   }
@@ -173,11 +216,6 @@ export default function FacultyAttendanceWorkspace({
         </div>
       </header>
 
-      <div className={styles.prototypeNotice} role="note">
-        <TriangleAlert aria-hidden="true" />
-        <p><strong>Prototype only.</strong> Attendance and image previews stay in this page&apos;s memory and are cleared when you leave or reload. No face model is connected, so no recognition results are generated.</p>
-      </div>
-
       <nav className={styles.sectionTabs} aria-label="Faculty attendance sections">
         {sections.map((section) => (
           <button key={section} type="button" className={activeSection === section ? styles.activeTab : ''} aria-current={activeSection === section ? 'page' : undefined} onClick={() => onNavigate(section)}>
@@ -209,6 +247,10 @@ export default function FacultyAttendanceWorkspace({
             classInfo={classInfo}
             images={images}
             notice={notice}
+            qrImage={qrImage}
+            qrUrl={qrUrl}
+            remainingSeconds={remainingSeconds}
+            onRefreshQr={generateSessionQr}
             onCapture={handleCapture}
             onRemove={removeImage}
             onContinue={openReview}
@@ -276,6 +318,10 @@ function CaptureStep({
   classInfo,
   images,
   notice,
+  qrImage,
+  qrUrl,
+  remainingSeconds,
+  onRefreshQr,
   onCapture,
   onRemove,
   onContinue,
@@ -284,11 +330,18 @@ function CaptureStep({
   classInfo: (typeof assignedClasses)[number]
   images: CapturePreview[]
   notice: string
+  qrImage: string
+  qrUrl: string
+  remainingSeconds: number
+  onRefreshQr: () => void
   onCapture: (files: File[]) => void
   onRemove: (image: CapturePreview) => void
   onContinue: () => void
   onBack: () => void
 }) {
+  const minutes = String(Math.floor(remainingSeconds / 60)).padStart(2, '0')
+  const seconds = String(remainingSeconds % 60).padStart(2, '0')
+  const qrExpired = remainingSeconds <= 0
   const videoRef = useRef<HTMLVideoElement>(null)
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraReady, setCameraReady] = useState(false)
@@ -369,6 +422,52 @@ function CaptureStep({
       {notice && <p className={styles.liveNotice} role="status" aria-live="polite">{notice}</p>}
     </section>
     <aside className={styles.sideColumn}>
+      <section className={styles.card} aria-labelledby="attendance-qr-title">
+        <div className={styles.cardHeading}>
+          <div>
+            <p className={styles.sectionKicker}>STUDENT CHECK-IN QR</p>
+            <h2 id="attendance-qr-title">Scan to mark attendance</h2>
+          </div>
+          <span className={styles.iconBubble}><QrCode aria-hidden="true" /></span>
+        </div>
+        {qrImage && (
+          <div style={{ display: 'grid', justifyItems: 'center', gap: '0.65rem', padding: '0.75rem 0' }}>
+            {!qrExpired && (
+              <img
+                src={qrImage}
+                alt="Random QR code for class attendance check-in"
+                style={{ width: 200, height: 200, borderRadius: 12, border: '1px solid var(--border, #e2e8f0)', background: '#fff', padding: 6 }}
+              />
+            )}
+            <div
+              role="timer"
+              aria-live="polite"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontWeight: 700,
+                fontSize: '1.05rem',
+                fontVariantNumeric: 'tabular-nums',
+                color: qrExpired ? '#dc2626' : '#0f172a',
+              }}
+            >
+              <Clock3 aria-hidden="true" style={{ width: 16, height: 16 }} />
+              {qrExpired ? 'QR expired (00:00)' : `Expires in ${minutes}:${seconds}`}
+            </div>
+            {qrUrl && (
+              <a href={qrUrl} target="_blank" rel="noreferrer" style={{ fontSize: '0.85rem', textDecoration: 'underline' }}>
+                Open student check-in page
+              </a>
+            )}
+          </div>
+        )}
+        <div className={styles.stepActions}>
+          <button type="button" className={styles.secondaryButton} onClick={onRefreshQr}>
+            <QrCode aria-hidden="true" /> {qrExpired ? 'Generate new QR' : 'Regenerate QR'}
+          </button>
+        </div>
+      </section>
       <section className={styles.card} aria-labelledby="manual-review-next-title">
         <div className={styles.cardHeading}><div><p className={styles.sectionKicker}>NEXT STEP</p><h2 id="manual-review-next-title">Manual roster review</h2></div><ClipboardCheck className={styles.headingIcon} aria-hidden="true" /></div>
         <p className={styles.captureGuidance}>Photos are reference material only. You will mark each student present, absent, or excused yourself.</p>
